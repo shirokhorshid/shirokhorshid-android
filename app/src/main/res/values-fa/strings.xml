@@ -195,6 +195,8 @@
   <string name="disguise_notif_notes_connecting">در حال همگام‌سازی\u2026</string>
   <string name="disguise_notif_clock_connected">زنگ تنظیم شد</string>
   <string name="disguise_notif_clock_connecting">همگام‌سازی ساعت\u2026</string>
+  <string name="disguise_notif_alert_text">برای باز کردن ضربه بزنید</string>
+  <string name="disguise_alert_channel_name">هشدارها</string>
 
   <string name="disguise_switch_warning">آیکون و نام برنامه پس از چند ثانیه تغییر خواهد کرد. ممکن است نیاز باشد آیکون جدید را به صفحه اصلی اضافه کنید.</string>
 

@@ -178,6 +178,12 @@ public class TunnelServiceInteractor {
                 .subscribe();
     }
 
+    public void sendRefreshNotificationsMessage() {
+        sendServiceMessageCompletable(
+                TunnelManager.ClientToServiceMessage.REFRESH_NOTIFICATIONS.ordinal(), null)
+                .subscribe();
+    }
+
     public Flowable<TunnelState> tunnelStateFlowable() {
         return tunnelStateRelay
                 .distinctUntilChanged()

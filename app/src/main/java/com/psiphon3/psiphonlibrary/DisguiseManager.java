@@ -28,6 +28,11 @@ import com.psiphon3.R;
  *   "weather"    — Weather
  *   "notes"      — Notes
  *   "clock"      — Clock
+ *
+ * The Calculator, Weather, Notes, and Clock launcher icons are adapted from the
+ * Papirus icon theme by Alexey Varfolomeev and Sergei Eremenko
+ * (https://github.com/PapirusDevelopmentTeam/papirus_icons), Apache License 2.0.
+ * This application is not affiliated with the Papirus Development Team.
  */
 public class DisguiseManager {
 
@@ -70,6 +75,14 @@ public class DisguiseManager {
     public static boolean isStealthNotificationsEnabled(Context context) {
         AppPreferences prefs = new AppPreferences(context);
         return prefs.getBoolean(PREF_STEALTH_NOTIFICATIONS, false);
+    }
+
+    /**
+     * Persists stealth notification preference to cross-process storage (Tray).
+     * The VPN service reads this via {@link AppPreferences}, not the More Options UI prefs file.
+     */
+    public static void setStealthNotificationsEnabled(Context context, boolean enabled) {
+        new AppPreferences(context).put(PREF_STEALTH_NOTIFICATIONS, enabled);
     }
 
     /**
@@ -182,6 +195,17 @@ public class DisguiseManager {
     }
 
     /**
+     * Returns the alert notification channel name for stealth mode.
+     * Returns null if not in stealth mode.
+     */
+    public static String getStealthAlertChannelName(Context context) {
+        if (getStealthChannelName(context) == null) {
+            return null;
+        }
+        return context.getString(R.string.disguise_alert_channel_name);
+    }
+
+    /**
      * Returns the notification channel name for stealth mode.
      * Returns null if not in stealth mode.
      */
@@ -202,6 +226,25 @@ public class DisguiseManager {
                 return context.getString(R.string.disguise_name_clock);
             default:
                 return null;
+        }
+    }
+
+    /**
+     * Accent colour for the stealth notification's icon circle (0 if not disguised).
+     * Each colour is taken from the matching disguise launcher icon.
+     */
+    public static int getNotificationColor(Context context) {
+        switch (getCurrentIdentity(context)) {
+            case IDENTITY_CALCULATOR:
+                return 0xFF1CC88A; // green "=" key
+            case IDENTITY_WEATHER:
+                return 0xFF0288D1; // sky blue
+            case IDENTITY_NOTES:
+                return 0xFF795548; // clipboard brown
+            case IDENTITY_CLOCK:
+                return 0xFFFF9800; // orange rim
+            default:
+                return 0;
         }
     }
 

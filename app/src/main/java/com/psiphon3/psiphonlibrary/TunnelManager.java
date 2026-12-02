@@ -104,6 +104,7 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
         CHANGED_LOCALE,
         NFC_CONNECTION_INFO_EXCHANGE_IMPORT,
         NFC_CONNECTION_INFO_EXCHANGE_EXPORT,
+        REFRESH_NOTIFICATIONS,
     }
 
     // Service -> Client
@@ -146,6 +147,9 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
     static final String DATA_TUNNEL_STATE_SHARE_PROXY_ON_NETWORK = "shareProxyOnNetwork";
 
     void updateNotifications() {
+        // Re-create the channels so a stealth toggle or disguise switch renames them
+        // in system settings without restarting the service.
+        ensureNotificationChannels();
         postServiceNotification(false, m_tunnelState.networkConnectionState);
     }
 
@@ -258,25 +262,7 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
                 // since we changed server alert notification priority from DEFAULT to HIGH
                 mNotificationManager.deleteNotificationChannel(NOTIFICATION_SERVER_ALERT_CHANNEL_ID_OLD);
 
-                // Use stealth channel name if disguise is active
-                CharSequence channelName;
-                String stealthChannelName = DisguiseManager.getStealthChannelName(getContext());
-                if (stealthChannelName != null) {
-                    channelName = stealthChannelName;
-                } else {
-                    channelName = getContext().getText(R.string.psiphon_service_notification_channel_name);
-                }
-
-                NotificationChannel notificationChannel = new NotificationChannel(
-                        NOTIFICATION_CHANNEL_ID, channelName,
-                        NotificationManager.IMPORTANCE_LOW);
-                mNotificationManager.createNotificationChannel(notificationChannel);
-
-                notificationChannel = new NotificationChannel(
-                        NOTIFICATION_SERVER_ALERT_CHANNEL_ID, getContext().getText(R.string.psiphon_server_alert_notification_channel_name),
-                        NotificationManager.IMPORTANCE_HIGH);
-
-                mNotificationManager.createNotificationChannel(notificationChannel);
+                ensureNotificationChannels();
             }
         }
 
@@ -435,6 +421,8 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setContentIntent(m_notificationPendingIntent);
 
+        applyStealthToAlert(notificationBuilder);
+
         mNotificationManager.notify(R.id.notification_id_open_app_to_keep_connecting, notificationBuilder.build());
     }
 
@@ -483,6 +471,7 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
                     .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                     .setAutoCancel(true)
                     .setContentIntent(vpnRevokedPendingIntent);
+            applyStealthToAlert(notificationBuilder);
             mNotificationManager.notify(R.id.notification_id_vpn_revoked, notificationBuilder.build());
         }
     }
@@ -637,6 +626,73 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
         return Single.zip(configSingle, geoHashSingle, zipper);
     }
 
+    /**
+     * Creates the service and alert channels, or renames them if they exist.
+     * In stealth mode both get names that match the disguise.
+     */
+    private void ensureNotificationChannels() {
+        if (mNotificationManager == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return;
+        }
+        CharSequence channelName = DisguiseManager.getStealthChannelName(getContext());
+        if (channelName == null) {
+            channelName = getContext().getText(R.string.psiphon_service_notification_channel_name);
+        }
+        mNotificationManager.createNotificationChannel(new NotificationChannel(
+                NOTIFICATION_CHANNEL_ID, channelName,
+                NotificationManager.IMPORTANCE_LOW));
+
+        CharSequence alertChannelName = DisguiseManager.getStealthAlertChannelName(getContext());
+        if (alertChannelName == null) {
+            alertChannelName = getContext().getText(R.string.psiphon_server_alert_notification_channel_name);
+        }
+        mNotificationManager.createNotificationChannel(new NotificationChannel(
+                NOTIFICATION_SERVER_ALERT_CHANNEL_ID, alertChannelName,
+                NotificationManager.IMPORTANCE_HIGH));
+    }
+
+    /**
+     * In stealth mode, makes the icon and colour match the disguise and asks Android 17+
+     * to show that icon instead of the real launcher icon. Returns false when not in stealth mode.
+     */
+    private boolean applyStealthIcon(NotificationCompat.Builder builder) {
+        int glyph = DisguiseManager.getNotificationIcon(getContext(), false);
+        if (glyph == 0) {
+            return false;
+        }
+        // The small icon is a monochrome glyph on transparent so the status bar shows a
+        // recognisable silhouette; setColor() tints the card's circle to match the disguise.
+        // Do not call setLargeIcon(): that bitmap is drawn on the right, beside the text.
+        builder.setSmallIcon(glyph);
+        builder.setColor(DisguiseManager.getNotificationColor(getContext()));
+        // Android 17 (API 37) draws the app's launcher icon on the notification card
+        // instead of the small icon, which would reveal the real app. The public
+        // Notification.EXTRA_PREFER_SMALL_ICON (API 37) opts out. We compile against
+        // SDK 35, so use its constant value; older versions ignore the unknown extra.
+        // Switch to the constant once compileSdk >= 37.
+        Bundle preferSmallIconExtras = new Bundle();
+        preferSmallIconExtras.putBoolean("android.app.preferSmallIcon", true);
+        builder.addExtras(preferSmallIconExtras);
+        builder.setBadgeIconType(NotificationCompat.BADGE_ICON_SMALL);
+        return true;
+    }
+
+    /**
+     * In stealth mode, replaces an alert's icon, title and text with the disguise's,
+     * so "VPN stopped" and similar alerts don't name the real app. Tapping still
+     * opens the app, which shows the real message.
+     */
+    private void applyStealthToAlert(NotificationCompat.Builder builder) {
+        String title = DisguiseManager.getNotificationTitle(getContext());
+        if (title == null || !applyStealthIcon(builder)) {
+            return;
+        }
+        String text = getContext().getString(R.string.disguise_notif_alert_text);
+        builder.setContentTitle(title)
+                .setContentText(text)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(text));
+    }
+
     private Notification createNotification(
             boolean alert,
             TunnelState.ConnectionData.NetworkConnectionState networkConnectionState) {
@@ -740,6 +796,8 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
                 .setDefaults(defaults)
                 .setContentIntent(m_notificationPendingIntent)
                 .setOngoing(true);
+
+        applyStealthIcon(notificationBuilder);
 
         // In stealth mode, hide the Stop action button (it would look suspicious
         // on a "Calculator" or "Weather" notification)
@@ -929,6 +987,15 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
                             manager.m_tunnel.importExchangePayload(importExchangePayload);
                         }
                         break;
+
+                case REFRESH_NOTIFICATIONS:
+                    if (manager != null) {
+                        if (manager.mClients.get(msg.replyTo.hashCode()) == null) {
+                            return;
+                        }
+                        manager.updateNotifications();
+                    }
+                    break;
 
                 default:
                     super.handleMessage(msg);
@@ -2406,6 +2473,7 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
                                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                                 .setAutoCancel(true)
                                 .setContentIntent(regionNotAvailablePendingIntent);
+                        applyStealthToAlert(notificationBuilder);
                         mNotificationManager.notify(R.id.notification_id_region_not_available, notificationBuilder.build());
                     }
                 }
@@ -2502,6 +2570,7 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
                                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                                 .setAutoCancel(true)
                                 .setContentIntent(upstreamProxyErrorPendingIntent);
+                        applyStealthToAlert(notificationBuilder);
                         mNotificationManager.notify(R.id.notification_id_upstream_proxy_error, notificationBuilder.build());
                     }
                 }
@@ -2748,7 +2817,7 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
 
                     // TODO: use a different notification icon for unsafe traffic alerts?
                     String notificationMessage = context.getString(R.string.unsafe_traffic_alert_notification_message);
-                    Notification notification = new NotificationCompat.Builder(context, NOTIFICATION_SERVER_ALERT_CHANNEL_ID)
+                    NotificationCompat.Builder notificationBuilder = new NotificationCompat.Builder(context, NOTIFICATION_SERVER_ALERT_CHANNEL_ID)
                             .setSmallIcon(R.drawable.ic_psiphon_alert_notification)
                             .setGroup(getContext().getString(R.string.alert_notification_group))
                             .setContentTitle(context.getString(R.string.unsafe_traffic_alert_notification_title))
@@ -2756,8 +2825,9 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
                             .setStyle(new NotificationCompat.BigTextStyle().bigText(notificationMessage))
                             .setPriority(NotificationCompat.PRIORITY_MAX)
                             .setContentIntent(getPendingIntent(m_parentService, INTENT_ACTION_UNSAFE_TRAFFIC, unsafeTrafficAlertExtras))
-                            .setAutoCancel(true)
-                            .build();
+                            .setAutoCancel(true);
+                    applyStealthToAlert(notificationBuilder);
+                    Notification notification = notificationBuilder.build();
 
                     if (mNotificationManager != null) {
                         mNotificationManager.notify(R.id.notification_id_unsafe_traffic_alert, notification);
