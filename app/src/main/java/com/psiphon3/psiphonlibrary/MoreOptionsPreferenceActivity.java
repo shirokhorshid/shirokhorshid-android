@@ -479,6 +479,7 @@ public class MoreOptionsPreferenceActivity extends LocalizedActivities.AppCompat
                 CharSequence[] entries = new CharSequence[]{
                         getString(R.string.disguise_identity_default),
                         getString(R.string.disguise_identity_emblem),
+                        getString(R.string.disguise_identity_1819),
                         getString(R.string.disguise_name_calculator),
                         getString(R.string.disguise_name_weather),
                         getString(R.string.disguise_name_notes),
@@ -487,6 +488,7 @@ public class MoreOptionsPreferenceActivity extends LocalizedActivities.AppCompat
                 CharSequence[] entryValues = new CharSequence[]{
                         DisguiseManager.IDENTITY_DEFAULT,
                         DisguiseManager.IDENTITY_EMBLEM,
+                        DisguiseManager.IDENTITY_1819,
                         DisguiseManager.IDENTITY_CALCULATOR,
                         DisguiseManager.IDENTITY_WEATHER,
                         DisguiseManager.IDENTITY_NOTES,

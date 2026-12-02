@@ -198,6 +198,7 @@
     <string name="preference_disguise_identity_summary">Change the app icon, or disguise the app as another app</string>
     <string name="disguise_identity_default">Shir o Khorshid (default)</string>
     <string name="disguise_identity_emblem">Shir o Khorshid (emblem)</string>
+    <string name="disguise_identity_1819">Shir o Khorshid (1819)</string>
 
     <string name="disguise_name_calculator">Calculator</string>
     <string name="disguise_name_weather">Weather</string>

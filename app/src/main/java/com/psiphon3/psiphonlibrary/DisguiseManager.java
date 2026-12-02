@@ -28,6 +28,8 @@ import com.psiphon3.R;
  *   "default"    — Shir o Khorshid (real identity, flag icon)
  *   "emblem"     — Shir o Khorshid (real identity, emblem-only icon that follows dark mode;
  *                  not a disguise)
+ *   "1819"       — Shir o Khorshid (real identity, tricolour ribbon with the emblem; follows
+ *                  dark mode; not a disguise)
  *   "calculator" — Calculator
  *   "weather"    — Weather
  *   "notes"      — Notes
@@ -39,7 +41,8 @@ import com.psiphon3.R;
  * This application is not affiliated with the Papirus Development Team.
  *
  * The emblem icon is the Lion and Sun from Wikimedia Commons
- * (https://commons.wikimedia.org/wiki/File:Lion_and_Sun.svg), public domain.
+ * (https://commons.wikimedia.org/wiki/File:Lion_and_Sun.svg), public domain. The 1819
+ * icon's ribbon is an original drawing for this app.
  */
 public class DisguiseManager {
 
@@ -47,6 +50,7 @@ public class DisguiseManager {
 
     public static final String IDENTITY_DEFAULT = "default";
     public static final String IDENTITY_EMBLEM = "emblem";
+    public static final String IDENTITY_1819 = "1819";
     public static final String IDENTITY_CALCULATOR = "calculator";
     public static final String IDENTITY_WEATHER = "weather";
     public static final String IDENTITY_NOTES = "notes";
@@ -55,6 +59,7 @@ public class DisguiseManager {
     // Activity-alias names (must match AndroidManifest.xml)
     private static final String ALIAS_DEFAULT = "com.psiphon3.LauncherDefault";
     private static final String ALIAS_EMBLEM = "com.psiphon3.LauncherEmblem";
+    private static final String ALIAS_1819 = "com.psiphon3.Launcher1819";
     private static final String ALIAS_CALCULATOR = "com.psiphon3.LauncherCalculator";
     private static final String ALIAS_WEATHER = "com.psiphon3.LauncherWeather";
     private static final String ALIAS_NOTES = "com.psiphon3.LauncherNotes";
@@ -63,15 +68,15 @@ public class DisguiseManager {
     // Hidden alias (no launcher entry) that is flipped to make the launcher reload our icons
     private static final String ALIAS_ICON_REFRESH = "com.psiphon3.LauncherIconRefresh";
 
-    // Whether the system was in dark mode when the launcher last loaded the emblem icon
+    // Whether the system was in dark mode when the launcher last loaded the emblem or 1819 icon
     private static final String PREF_ICON_NIGHT_MODE = "launcherIconNightMode";
 
     private static final String[] ALL_ALIASES = {
-            ALIAS_DEFAULT, ALIAS_EMBLEM, ALIAS_CALCULATOR, ALIAS_WEATHER, ALIAS_NOTES, ALIAS_CLOCK
+            ALIAS_DEFAULT, ALIAS_EMBLEM, ALIAS_1819, ALIAS_CALCULATOR, ALIAS_WEATHER, ALIAS_NOTES, ALIAS_CLOCK
     };
 
     private static final String[] ALL_IDENTITIES = {
-            IDENTITY_DEFAULT, IDENTITY_EMBLEM, IDENTITY_CALCULATOR, IDENTITY_WEATHER, IDENTITY_NOTES, IDENTITY_CLOCK
+            IDENTITY_DEFAULT, IDENTITY_EMBLEM, IDENTITY_1819, IDENTITY_CALCULATOR, IDENTITY_WEATHER, IDENTITY_NOTES, IDENTITY_CLOCK
     };
 
     /**
@@ -88,7 +93,15 @@ public class DisguiseManager {
      * the real Shir o Khorshid icons).
      */
     public static boolean isDisguise(String identity) {
-        return !IDENTITY_DEFAULT.equals(identity) && !IDENTITY_EMBLEM.equals(identity);
+        return !IDENTITY_DEFAULT.equals(identity) && !IDENTITY_EMBLEM.equals(identity)
+                && !IDENTITY_1819.equals(identity);
+    }
+
+    /**
+     * Returns whether the identity's launcher icon has light and dark versions.
+     */
+    private static boolean followsDarkMode(String identity) {
+        return IDENTITY_EMBLEM.equals(identity) || IDENTITY_1819.equals(identity);
     }
 
     /**
@@ -126,16 +139,16 @@ public class DisguiseManager {
     }
 
     /**
-     * The emblem icon has light and dark versions, but launchers such as the Pixel
+     * The emblem and 1819 icons have light and dark versions, but launchers such as the Pixel
      * launcher cache icons and don't reload them when the system switches between
      * light and dark mode. If the mode changed since the launcher last loaded the
-     * emblem, flip a hidden component: the launcher sees a package change and reloads
+     * icon, flip a hidden component: the launcher sees a package change and reloads
      * our icons. The launcher alias itself is left alone, so home screen shortcuts stay.
      *
      * Call when the app comes to the foreground and on configuration changes.
      */
     public static void refreshLauncherIconIfThemeChanged(Context context) {
-        if (!IDENTITY_EMBLEM.equals(getCurrentIdentity(context))) {
+        if (!followsDarkMode(getCurrentIdentity(context))) {
             return;
         }
         String mode = nightModeKey(context);
@@ -164,13 +177,15 @@ public class DisguiseManager {
 
     /**
      * Returns the notification icon drawable resource for the current identity:
-     * a disguise-appropriate icon in stealth mode, or the emblem glyph for the emblem icon.
+     * a disguise-appropriate icon in stealth mode, or the emblem glyph for the emblem and
+     * 1819 icons.
      * Returns 0 for the default flag icon.
      */
     public static int getNotificationIcon(Context context, boolean isConnected) {
         String identity = getCurrentIdentity(context);
         switch (identity) {
             case IDENTITY_EMBLEM:
+            case IDENTITY_1819:
                 // Not a disguise, but Android 17+ would otherwise show the flag launcher
                 // icon on the notification card
                 return R.drawable.ic_notif_emblem;
@@ -297,6 +312,7 @@ public class DisguiseManager {
             case IDENTITY_CLOCK:
                 return 0xFFFF9800; // orange rim
             case IDENTITY_EMBLEM:
+            case IDENTITY_1819:
                 return 0xFFE8A200; // emblem gold (light icon variant)
             default:
                 return 0;
@@ -317,6 +333,8 @@ public class DisguiseManager {
         switch (identity) {
             case IDENTITY_EMBLEM:
                 return context.getString(R.string.disguise_identity_emblem);
+            case IDENTITY_1819:
+                return context.getString(R.string.disguise_identity_1819);
             case IDENTITY_CALCULATOR:
                 return context.getString(R.string.disguise_name_calculator);
             case IDENTITY_WEATHER:
@@ -334,6 +352,8 @@ public class DisguiseManager {
         switch (identity) {
             case IDENTITY_EMBLEM:
                 return ALIAS_EMBLEM;
+            case IDENTITY_1819:
+                return ALIAS_1819;
             case IDENTITY_CALCULATOR:
                 return ALIAS_CALCULATOR;
             case IDENTITY_WEATHER:

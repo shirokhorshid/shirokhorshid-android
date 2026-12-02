@@ -180,6 +180,7 @@
   <string name="preference_disguise_identity_summary">تغییر آیکون برنامه، یا پنهان کردن آن به شکل برنامه‌ای دیگر</string>
   <string name="disguise_identity_default">شیر و خورشید (پیش‌فرض)</string>
   <string name="disguise_identity_emblem">شیر و خورشید (نشان)</string>
+  <string name="disguise_identity_1819">شیر و خورشید (۱۸۱۹)</string>
 
   <string name="disguise_name_calculator">ماشین‌حساب</string>
   <string name="disguise_name_weather">هواشناسی</string>

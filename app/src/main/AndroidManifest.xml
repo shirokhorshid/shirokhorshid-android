@@ -97,6 +97,21 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Shir o Khorshid with the 1819 ribbon icon (real name, not a disguise) -->
+        <activity-alias
+            android:name=".Launcher1819"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_1819"
+            android:roundIcon="@mipmap/ic_launcher_1819"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- Not shown anywhere. DisguiseManager flips it to make the launcher reload
              the emblem icon after the system switches between light and dark mode. -->
         <activity-alias
