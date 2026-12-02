@@ -74,6 +74,12 @@
             android:summaryOn="@string/beastModePreferenceSummaryOn"
             android:summaryOff="@string/beastModePreferenceSummaryOff"
             android:defaultValue="true" />
+        <com.psiphon3.psiphonlibrary.BeastModeWorkersPreference
+            android:key="@string/beastModeWorkersPreference"
+            android:title="@string/beastModeWorkersPreferenceTitle"
+            android:summary="@string/beastModeWorkersPreferenceSummary"
+            android:defaultValue="30"
+            app:iconSpaceReserved="true" />
     </PreferenceCategory>
     <PreferenceCategory
         android:key="cdnFrontingCategory"

@@ -161,6 +161,7 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
         String cdnFrontingCustomIpList = "";
         String cdnFrontingCustomSni = "";
         boolean beastMode = true; // aggressive establishment: try all protocols on all servers
+        int beastModeWorkers = 30; // parallel connection attempts in beast mode
         String conduitMode = "auto"; // "auto", "shirokhorshid", or "public"
         int conduitTimeoutSeconds = 180; // fallback timeout for auto conduit mode
         boolean rejectCensoredCountryProxies = true; // block conduits in censored countries
@@ -573,6 +574,10 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
             tunnelConfig.beastMode = multiProcessPreferences
                     .getBoolean(getContext().getString(R.string.beastModePreference),
                             true);
+            tunnelConfig.beastModeWorkers = BeastModeWorkersPreference.parse(
+                    multiProcessPreferences.getString(
+                            getContext().getString(R.string.beastModeWorkersPreference),
+                            String.valueOf(BeastModeWorkersPreference.DEFAULT)));
             tunnelConfig.conduitMode = multiProcessPreferences
                     .getString(getContext().getString(R.string.conduitModePreference),
                             "auto");
@@ -2047,7 +2052,11 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
             // Beast mode: aggressive establishment, try all protocols on all servers
             if (tunnelConfig.beastMode) {
                 json.put("AggressiveEstablishment", true);
-                MyLog.i("BeastMode", "enabled", true);
+                // The user's worker count. MaxSize also lets values below tunnel-core's
+                // aggressive-mode floor of 30 take effect.
+                json.put("ConnectionWorkerPoolSize", tunnelConfig.beastModeWorkers);
+                json.put("ConnectionWorkerPoolMaxSize", tunnelConfig.beastModeWorkers);
+                MyLog.i("BeastMode", "workers", tunnelConfig.beastModeWorkers);
             }
 
             json.put("EmitServerAlerts", true);

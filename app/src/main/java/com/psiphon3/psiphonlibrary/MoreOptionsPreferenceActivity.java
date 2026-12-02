@@ -191,6 +191,21 @@ public class MoreOptionsPreferenceActivity extends LocalizedActivities.AppCompat
                 beastModeSwitch.setChecked(
                         preferenceGetter.getBoolean(getString(R.string.beastModePreference), true));
             }
+            // Beast mode worker count, shown only while beast mode is on.
+            BeastModeWorkersPreference beastModeWorkers = (BeastModeWorkersPreference)
+                    preferences.findPreference(getString(R.string.beastModeWorkersPreference));
+            if (beastModeWorkers != null) {
+                beastModeWorkers.setValue(BeastModeWorkersPreference.parse(preferenceGetter.getString(
+                        getString(R.string.beastModeWorkersPreference),
+                        String.valueOf(BeastModeWorkersPreference.DEFAULT))));
+                if (beastModeSwitch != null) {
+                    beastModeWorkers.setVisible(beastModeSwitch.isChecked());
+                    beastModeSwitch.setOnPreferenceChangeListener((preference, newValue) -> {
+                        beastModeWorkers.setVisible((Boolean) newValue);
+                        return true;
+                    });
+                }
+            }
 
             // Set initial protocol-specific category visibility.
             PreferenceCategory cdnFrontingCategory =

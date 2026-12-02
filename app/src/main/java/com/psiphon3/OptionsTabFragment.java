@@ -446,6 +446,15 @@ public class OptionsTabFragment extends PsiphonPreferenceFragmentCompat {
             return true;
         }
 
+        // check if beast mode worker count has changed
+        String beastModeWorkersNew =
+                prefs.getString(getString(R.string.beastModeWorkersPreference), "30");
+        String beastModeWorkersCurrent =
+                multiProcessPreferences.getString(getString(R.string.beastModeWorkersPreference), "30");
+        if (!beastModeWorkersCurrent.equals(beastModeWorkersNew)) {
+            return true;
+        }
+
         // check if conduit settings have changed
         String conduitModeNew =
                 prefs.getString(getString(R.string.conduitModePreference), "auto");
@@ -554,6 +563,7 @@ public class OptionsTabFragment extends PsiphonPreferenceFragmentCompat {
                 new SharedPreferencesImport(requireContext(), prefName, getString(R.string.cdnFrontingCustomIpListPreference), getString(R.string.cdnFrontingCustomIpListPreference)),
                 new SharedPreferencesImport(requireContext(), prefName, getString(R.string.cdnFrontingCustomSniPreference), getString(R.string.cdnFrontingCustomSniPreference)),
                 new SharedPreferencesImport(requireContext(), prefName, getString(R.string.beastModePreference), getString(R.string.beastModePreference)),
+                new SharedPreferencesImport(requireContext(), prefName, getString(R.string.beastModeWorkersPreference), getString(R.string.beastModeWorkersPreference)),
                 new SharedPreferencesImport(requireContext(), prefName, getString(R.string.conduitModePreference), getString(R.string.conduitModePreference)),
                 new SharedPreferencesImport(requireContext(), prefName, getString(R.string.conduitTimeoutPreference), getString(R.string.conduitTimeoutPreference)),
                 new SharedPreferencesImport(requireContext(), prefName, getString(R.string.rejectCensoredCountryProxiesPreference), getString(R.string.rejectCensoredCountryProxiesPreference)),

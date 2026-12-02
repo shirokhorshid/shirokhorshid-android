@@ -114,6 +114,11 @@
     <string name="beastModePreferenceTitle">Beast Mode</string>
     <string name="beastModePreferenceSummaryOn">Aggressive connection: tries all protocols on every server</string>
     <string name="beastModePreferenceSummaryOff">Normal connection: randomly selects protocols per server</string>
+    <string name="beastModeWorkersPreferenceTitle">Parallel attempts</string>
+    <string name="beastModeWorkersPreferenceSummary">Connection attempts run at the same time. Default 30.</string>
+    <string name="beastModeWorkersHighNote">High: uses more battery and data while connecting.</string>
+    <string name="beastModeWorkersVeryHighNote">Very high: may drain battery, overload Wi‑Fi routers or get your connection slowed down.</string>
+    <string name="beastModeWorkersDialogMessage">Enter a number from %1$s to %2$s.</string>
     <string name="rejectCensoredCountryProxiesPreferenceTitle">Reject proxies in censored countries</string>
     <string name="rejectCensoredCountryProxiesPreferenceSummary">Block Conduit stations located in Iran, China, Russia, and other censored countries</string>
     <string name="conduit_proxy_trying">Trying Conduit relay (country: %s)</string>

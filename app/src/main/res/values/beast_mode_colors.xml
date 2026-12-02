@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Amber note under the beast mode "Parallel attempts" slider at high values. -->
+    <color name="beast_mode_workers_note">#F2B84B</color>
+</resources>

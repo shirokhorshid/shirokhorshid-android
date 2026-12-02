@@ -215,6 +215,11 @@
   <string name="beastModePreferenceTitle">حالت قدرتمند</string>
   <string name="beastModePreferenceSummaryOn">اتصال تهاجمی: همه پروتکل‌ها را روی هر سرور امتحان می‌کند</string>
   <string name="beastModePreferenceSummaryOff">اتصال عادی: پروتکل‌ها را به‌صورت تصادفی برای هر سرور انتخاب می‌کند</string>
+  <string name="beastModeWorkersPreferenceTitle">تلاش‌های هم‌زمان</string>
+  <string name="beastModeWorkersPreferenceSummary">تعداد تلاش‌های اتصال هم‌زمان. پیش‌فرض ۳۰.</string>
+  <string name="beastModeWorkersHighNote">زیاد: هنگام اتصال باتری و اینترنت بیشتری مصرف می‌کند.</string>
+  <string name="beastModeWorkersVeryHighNote">خیلی زیاد: ممکن است باتری را سریع خالی کند، مودم را از کار بیندازد یا اینترنت شما کند شود.</string>
+  <string name="beastModeWorkersDialogMessage">عددی بین %1$s و %2$s وارد کنید.</string>
   <string name="cdn_fronting_scan_active">اسکن CDN فعال است - حالت %1$s، %2$s کارگر</string>
   <string name="cdn_fronting_scan_progress">اسکن CDN: %1$s تلاش، فعال: %2$s</string>
   <string name="cdn_fronting_scan_exhausted">اسکن CDN پس از %1$s تلاش تمام شد، فعال: %2$s</string>

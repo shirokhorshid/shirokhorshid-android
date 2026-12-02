@@ -35,6 +35,7 @@
     <string name="forceConduitPreference" translatable="false">forceConduitPreference</string>
     <string name="protocolSelectionPreference" translatable="false">protocolSelectionPreference</string>
     <string name="beastModePreference" translatable="false">beastModePreference</string>
+    <string name="beastModeWorkersPreference" translatable="false">beastModeWorkersPreference</string>
     <string name="rejectCensoredCountryProxiesPreference" translatable="false">rejectCensoredCountryProxiesPreference</string>
     <string name="unsafeTrafficAlertsPreference" translatable="false">unsafeTrafficAlertsPreference</string>
     <string name="egressRegionPreference">egressRegionPreference</string>
