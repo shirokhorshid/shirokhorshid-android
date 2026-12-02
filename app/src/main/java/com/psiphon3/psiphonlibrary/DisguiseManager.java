@@ -12,18 +12,22 @@ package com.psiphon3.psiphonlibrary;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 
 import net.grandcentrix.tray.AppPreferences;
 
 import com.psiphon3.R;
 
 /**
- * Manages app disguise (stealth mode). Switches the launcher icon and name
+ * Manages the app icon choice and disguises. Switches the launcher icon and name
  * by enabling/disabling activity-alias components, and provides the matching
  * notification icon and text resources for each disguise identity.
  *
  * Disguise identities:
- *   "default"    — Shir o Khorshid (real identity)
+ *   "default"    — Shir o Khorshid (real identity, flag icon)
+ *   "emblem"     — Shir o Khorshid (real identity, emblem-only icon that follows dark mode;
+ *                  not a disguise)
  *   "calculator" — Calculator
  *   "weather"    — Weather
  *   "notes"      — Notes
@@ -33,13 +37,16 @@ import com.psiphon3.R;
  * Papirus icon theme by Alexey Varfolomeev and Sergei Eremenko
  * (https://github.com/PapirusDevelopmentTeam/papirus_icons), Apache License 2.0.
  * This application is not affiliated with the Papirus Development Team.
+ *
+ * The emblem icon is the Lion and Sun from Wikimedia Commons
+ * (https://commons.wikimedia.org/wiki/File:Lion_and_Sun.svg), public domain.
  */
 public class DisguiseManager {
 
     public static final String PREF_DISGUISE_IDENTITY = "disguiseIdentity";
-    public static final String PREF_STEALTH_NOTIFICATIONS = "stealthNotifications";
 
     public static final String IDENTITY_DEFAULT = "default";
+    public static final String IDENTITY_EMBLEM = "emblem";
     public static final String IDENTITY_CALCULATOR = "calculator";
     public static final String IDENTITY_WEATHER = "weather";
     public static final String IDENTITY_NOTES = "notes";
@@ -47,17 +54,24 @@ public class DisguiseManager {
 
     // Activity-alias names (must match AndroidManifest.xml)
     private static final String ALIAS_DEFAULT = "com.psiphon3.LauncherDefault";
+    private static final String ALIAS_EMBLEM = "com.psiphon3.LauncherEmblem";
     private static final String ALIAS_CALCULATOR = "com.psiphon3.LauncherCalculator";
     private static final String ALIAS_WEATHER = "com.psiphon3.LauncherWeather";
     private static final String ALIAS_NOTES = "com.psiphon3.LauncherNotes";
     private static final String ALIAS_CLOCK = "com.psiphon3.LauncherClock";
 
+    // Hidden alias (no launcher entry) that is flipped to make the launcher reload our icons
+    private static final String ALIAS_ICON_REFRESH = "com.psiphon3.LauncherIconRefresh";
+
+    // Whether the system was in dark mode when the launcher last loaded the emblem icon
+    private static final String PREF_ICON_NIGHT_MODE = "launcherIconNightMode";
+
     private static final String[] ALL_ALIASES = {
-            ALIAS_DEFAULT, ALIAS_CALCULATOR, ALIAS_WEATHER, ALIAS_NOTES, ALIAS_CLOCK
+            ALIAS_DEFAULT, ALIAS_EMBLEM, ALIAS_CALCULATOR, ALIAS_WEATHER, ALIAS_NOTES, ALIAS_CLOCK
     };
 
     private static final String[] ALL_IDENTITIES = {
-            IDENTITY_DEFAULT, IDENTITY_CALCULATOR, IDENTITY_WEATHER, IDENTITY_NOTES, IDENTITY_CLOCK
+            IDENTITY_DEFAULT, IDENTITY_EMBLEM, IDENTITY_CALCULATOR, IDENTITY_WEATHER, IDENTITY_NOTES, IDENTITY_CLOCK
     };
 
     /**
@@ -70,19 +84,19 @@ public class DisguiseManager {
     }
 
     /**
-     * Returns whether stealth notifications are enabled.
+     * Returns whether the identity disguises the app as another app (rather than one of
+     * the real Shir o Khorshid icons).
      */
-    public static boolean isStealthNotificationsEnabled(Context context) {
-        AppPreferences prefs = new AppPreferences(context);
-        return prefs.getBoolean(PREF_STEALTH_NOTIFICATIONS, false);
+    public static boolean isDisguise(String identity) {
+        return !IDENTITY_DEFAULT.equals(identity) && !IDENTITY_EMBLEM.equals(identity);
     }
 
     /**
-     * Persists stealth notification preference to cross-process storage (Tray).
-     * The VPN service reads this via {@link AppPreferences}, not the More Options UI prefs file.
+     * Returns whether notifications should be disguised. They always are while a disguise
+     * icon is selected; there is no separate setting.
      */
-    public static void setStealthNotificationsEnabled(Context context, boolean enabled) {
-        new AppPreferences(context).put(PREF_STEALTH_NOTIFICATIONS, enabled);
+    public static boolean isStealthNotificationsEnabled(Context context) {
+        return isDisguise(getCurrentIdentity(context));
     }
 
     /**
@@ -105,22 +119,61 @@ public class DisguiseManager {
         }
 
         // Persist the choice using cross-process preferences
-        new AppPreferences(context).put(PREF_DISGUISE_IDENTITY, identity);
+        AppPreferences prefs = new AppPreferences(context);
+        prefs.put(PREF_DISGUISE_IDENTITY, identity);
+        // Switching aliases already makes the launcher load the icon for the current mode
+        prefs.put(PREF_ICON_NIGHT_MODE, nightModeKey(context));
     }
 
     /**
-     * Returns the notification icon drawable resource for the current identity.
-     * In stealth mode, returns a disguise-appropriate icon.
-     * Otherwise, returns the default notification icon.
+     * The emblem icon has light and dark versions, but launchers such as the Pixel
+     * launcher cache icons and don't reload them when the system switches between
+     * light and dark mode. If the mode changed since the launcher last loaded the
+     * emblem, flip a hidden component: the launcher sees a package change and reloads
+     * our icons. The launcher alias itself is left alone, so home screen shortcuts stay.
+     *
+     * Call when the app comes to the foreground and on configuration changes.
+     */
+    public static void refreshLauncherIconIfThemeChanged(Context context) {
+        if (!IDENTITY_EMBLEM.equals(getCurrentIdentity(context))) {
+            return;
+        }
+        String mode = nightModeKey(context);
+        AppPreferences prefs = new AppPreferences(context);
+        // Unset (e.g. right after an app update) counts as changed: one extra reload is harmless
+        if (mode.equals(prefs.getString(PREF_ICON_NIGHT_MODE, null))) {
+            return;
+        }
+        prefs.put(PREF_ICON_NIGHT_MODE, mode);
+
+        PackageManager pm = context.getPackageManager();
+        ComponentName cn = new ComponentName(context, ALIAS_ICON_REFRESH);
+        int newState = pm.getComponentEnabledSetting(cn) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                ? PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+                : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+        pm.setComponentEnabledSetting(cn, newState, PackageManager.DONT_KILL_APP);
+    }
+
+    private static String nightModeKey(Context context) {
+        // System resources, not the app's: with an in-app language the app context holds a
+        // copy of the configuration from process start, so its uiMode never changes
+        int uiMode = Resources.getSystem().getConfiguration().uiMode;
+        return (uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+                ? "dark" : "light";
+    }
+
+    /**
+     * Returns the notification icon drawable resource for the current identity:
+     * a disguise-appropriate icon in stealth mode, or the emblem glyph for the emblem icon.
+     * Returns 0 for the default flag icon.
      */
     public static int getNotificationIcon(Context context, boolean isConnected) {
-        if (!isStealthNotificationsEnabled(context)) {
-            // Return 0 to signal "use default behavior"
-            return 0;
-        }
-
         String identity = getCurrentIdentity(context);
         switch (identity) {
+            case IDENTITY_EMBLEM:
+                // Not a disguise, but Android 17+ would otherwise show the flag launcher
+                // icon on the notification card
+                return R.drawable.ic_notif_emblem;
             case IDENTITY_CALCULATOR:
                 return R.drawable.ic_notif_calculator;
             case IDENTITY_WEATHER:
@@ -230,7 +283,7 @@ public class DisguiseManager {
     }
 
     /**
-     * Accent colour for the stealth notification's icon circle (0 if not disguised).
+     * Accent colour for the notification's icon circle (0 for the default flag icon).
      * Each colour is taken from the matching disguise launcher icon.
      */
     public static int getNotificationColor(Context context) {
@@ -243,6 +296,8 @@ public class DisguiseManager {
                 return 0xFF795548; // clipboard brown
             case IDENTITY_CLOCK:
                 return 0xFFFF9800; // orange rim
+            case IDENTITY_EMBLEM:
+                return 0xFFE8A200; // emblem gold (light icon variant)
             default:
                 return 0;
         }
@@ -260,6 +315,8 @@ public class DisguiseManager {
      */
     public static String getIdentityDisplayName(Context context, String identity) {
         switch (identity) {
+            case IDENTITY_EMBLEM:
+                return context.getString(R.string.disguise_identity_emblem);
             case IDENTITY_CALCULATOR:
                 return context.getString(R.string.disguise_name_calculator);
             case IDENTITY_WEATHER:
@@ -269,12 +326,14 @@ public class DisguiseManager {
             case IDENTITY_CLOCK:
                 return context.getString(R.string.disguise_name_clock);
             default:
-                return context.getString(R.string.app_name);
+                return context.getString(R.string.disguise_identity_default);
         }
     }
 
     private static String getAliasForIdentity(String identity) {
         switch (identity) {
+            case IDENTITY_EMBLEM:
+                return ALIAS_EMBLEM;
             case IDENTITY_CALCULATOR:
                 return ALIAS_CALCULATOR;
             case IDENTITY_WEATHER:

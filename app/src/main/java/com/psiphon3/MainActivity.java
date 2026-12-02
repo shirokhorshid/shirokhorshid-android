@@ -67,6 +67,7 @@ import com.google.android.material.tabs.TabLayout;
 import com.psiphon3.VpnRulesHelper;
 import com.psiphon3.log.LoggingContentProvider;
 import com.psiphon3.log.LogsMaintenanceWorker;
+import com.psiphon3.psiphonlibrary.DisguiseManager;
 import com.psiphon3.psiphonlibrary.EmbeddedValues;
 import com.psiphon3.psiphonlibrary.LocalizedActivities;
 import com.psiphon3.psiphonlibrary.TunnelManager;
@@ -323,6 +324,8 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        // Catch a light/dark mode change that happened while the app wasn't running
+        DisguiseManager.refreshLauncherIconIfThemeChanged(this);
         // Observe tunnel state changes to update UI
         compositeDisposable.add(getTunnelServiceInteractor().tunnelStateFlowable()
                 .observeOn(AndroidSchedulers.mainThread())

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed-icon (Android 13+) layer: the emblem's gold areas as a silhouette, with its
+     black detail lines cut out. Inset so it matches the size of the disguise glyphs. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_launcher_monochrome"
+    android:inset="6dp" />

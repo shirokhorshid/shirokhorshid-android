@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Emblem-only Shir o Khorshid icon, light version: outlined, deeper-gold emblem on white.
+     mipmap-night-anydpi-v26 has the dark version, so the icon follows the system dark mode
+     (once the launcher reloads its icons). With themed icons on (Android 13+), the
+     monochrome layer is used instead. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@android:color/white" />
+    <foreground android:drawable="@drawable/ic_launcher_emblem_light_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome_inset" />
+</adaptive-icon>

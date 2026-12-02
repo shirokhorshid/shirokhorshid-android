@@ -15,7 +15,6 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.Preference;
 
-import com.psiphon3.psiphonlibrary.DisguiseManager;
 import com.psiphon3.psiphonlibrary.LocalizedActivities;
 import com.psiphon3.psiphonlibrary.MoreOptionsPreferenceActivity;
 import com.psiphon3.psiphonlibrary.ProxyOptionsPreferenceActivity;
@@ -562,8 +561,7 @@ public class OptionsTabFragment extends PsiphonPreferenceFragmentCompat {
                 new SharedPreferencesImport(requireContext(), prefName, getString(R.string.shareProxyOnNetworkSocksPortPreference), getString(R.string.shareProxyOnNetworkSocksPortPreference)),
                 new SharedPreferencesImport(requireContext(), prefName, getString(R.string.shareProxyOnNetworkHttpPortPreference), getString(R.string.shareProxyOnNetworkHttpPortPreference)),
                 new SharedPreferencesImport(requireContext(), prefName, getString(R.string.shareProxyOnNetworkUsernamePreference), getString(R.string.shareProxyOnNetworkUsernamePreference)),
-                new SharedPreferencesImport(requireContext(), prefName, getString(R.string.shareProxyOnNetworkPasswordPreference), getString(R.string.shareProxyOnNetworkPasswordPreference)),
-                new SharedPreferencesImport(requireContext(), prefName, DisguiseManager.PREF_STEALTH_NOTIFICATIONS, DisguiseManager.PREF_STEALTH_NOTIFICATIONS)
+                new SharedPreferencesImport(requireContext(), prefName, getString(R.string.shareProxyOnNetworkPasswordPreference), getString(R.string.shareProxyOnNetworkPasswordPreference))
         );
     }
 }

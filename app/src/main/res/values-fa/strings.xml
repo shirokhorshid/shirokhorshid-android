@@ -175,12 +175,11 @@
   <string name="app_update_error">به‌روزرسانی ناموفق</string>
 
   <!-- Stealth Mode / App Disguise -->
-  <string name="preference_category_stealth_title">حالت مخفی</string>
-  <string name="preference_disguise_identity_title">ظاهر برنامه</string>
-  <string name="preference_disguise_identity_summary">تغییر آیکون و نام برنامه در صفحه اصلی</string>
-  <string name="preference_stealth_notifications_title">اعلان‌های مخفی</string>
-  <string name="preference_stealth_notifications_summary">نمایش اعلان‌ها متناسب با ظاهر انتخاب شده</string>
+  <string name="preference_category_stealth_title">ظاهر</string>
+  <string name="preference_disguise_identity_title">آیکون برنامه</string>
+  <string name="preference_disguise_identity_summary">تغییر آیکون برنامه، یا پنهان کردن آن به شکل برنامه‌ای دیگر</string>
   <string name="disguise_identity_default">شیر و خورشید (پیش‌فرض)</string>
+  <string name="disguise_identity_emblem">شیر و خورشید (نشان)</string>
 
   <string name="disguise_name_calculator">ماشین‌حساب</string>
   <string name="disguise_name_weather">هواشناسی</string>
@@ -198,7 +197,7 @@
   <string name="disguise_notif_alert_text">برای باز کردن ضربه بزنید</string>
   <string name="disguise_alert_channel_name">هشدارها</string>
 
-  <string name="disguise_switch_warning">آیکون و نام برنامه پس از چند ثانیه تغییر خواهد کرد. ممکن است نیاز باشد آیکون جدید را به صفحه اصلی اضافه کنید.</string>
+  <string name="disguise_switch_warning">آیکون برنامه پس از چند ثانیه تغییر خواهد کرد. ممکن است لازم باشد آن را دوباره به صفحه اصلی اضافه کنید.</string>
 
   <!-- Network Sharing / LAN Proxy -->
   <string name="preference_category_network_sharing_title">اشتراک‌گذاری شبکه</string>

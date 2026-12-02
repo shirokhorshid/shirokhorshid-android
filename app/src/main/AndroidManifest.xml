@@ -82,6 +82,28 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Shir o Khorshid with the emblem-only icon (real name, not a disguise) -->
+        <activity-alias
+            android:name=".LauncherEmblem"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_emblem"
+            android:roundIcon="@mipmap/ic_launcher_emblem"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Not shown anywhere. DisguiseManager flips it to make the launcher reload
+             the emblem icon after the system switches between light and dark mode. -->
+        <activity-alias
+            android:name=".LauncherIconRefresh"
+            android:targetActivity=".MainActivity"
+            android:exported="false" />
+
         <!-- Disguise: Calculator -->
         <activity-alias
             android:name=".LauncherCalculator"

@@ -247,11 +247,6 @@ public class MoreOptionsPreferenceActivity extends LocalizedActivities.AppCompat
             trimNetworkSharingUsername(sharedPreferences, key);
             updateNetworkSharingPreferences();
 
-            if (DisguiseManager.PREF_STEALTH_NOTIFICATIONS.equals(key)) {
-                syncStealthNotificationsToTray();
-                refreshVpnNotificationIfRunning();
-            }
-
             // If language preference has changed we need to set new locale based on the current
             // preference value and restart the app.
             if (key.equals(getString(R.string.preferenceLanguageSelection))) {
@@ -483,6 +478,7 @@ public class MoreOptionsPreferenceActivity extends LocalizedActivities.AppCompat
                 // Build entries and values arrays
                 CharSequence[] entries = new CharSequence[]{
                         getString(R.string.disguise_identity_default),
+                        getString(R.string.disguise_identity_emblem),
                         getString(R.string.disguise_name_calculator),
                         getString(R.string.disguise_name_weather),
                         getString(R.string.disguise_name_notes),
@@ -490,6 +486,7 @@ public class MoreOptionsPreferenceActivity extends LocalizedActivities.AppCompat
                 };
                 CharSequence[] entryValues = new CharSequence[]{
                         DisguiseManager.IDENTITY_DEFAULT,
+                        DisguiseManager.IDENTITY_EMBLEM,
                         DisguiseManager.IDENTITY_CALCULATOR,
                         DisguiseManager.IDENTITY_WEATHER,
                         DisguiseManager.IDENTITY_NOTES,
@@ -515,6 +512,8 @@ public class MoreOptionsPreferenceActivity extends LocalizedActivities.AppCompat
                                     DisguiseManager.switchIdentity(requireContext(), identity);
                                     updateDisguiseSummary((ListPreference) preference, identity);
                                     ((ListPreference) preference).setValue(identity);
+                                    // Notifications follow the icon: disguised for a disguise
+                                    // icon, normal for the Shir o Khorshid icons.
                                     refreshVpnNotificationIfRunning();
                                 })
                                 .setNegativeButton(android.R.string.cancel, null)
@@ -524,31 +523,11 @@ public class MoreOptionsPreferenceActivity extends LocalizedActivities.AppCompat
                     return true;
                 });
             }
-
-            // Stealth notifications checkbox
-            CheckBoxPreference stealthNotifCheckBox = (CheckBoxPreference) preferences.findPreference(
-                    DisguiseManager.PREF_STEALTH_NOTIFICATIONS);
-            if (stealthNotifCheckBox != null) {
-                stealthNotifCheckBox.setChecked(
-                        DisguiseManager.isStealthNotificationsEnabled(requireContext()));
-            }
         }
 
         private void updateDisguiseSummary(ListPreference preference, String identity) {
             preference.setSummary(
                     DisguiseManager.getIdentityDisplayName(requireContext(), identity));
-        }
-
-        // Writes the checkbox to Tray right away so a running VPN notification can refresh
-        // while this screen is open. OptionsTabFragment.updateMoreSettingsFromPreferences()
-        // imports the same key again on return; both write the same value.
-        private void syncStealthNotificationsToTray() {
-            CheckBoxPreference stealthPref = (CheckBoxPreference) findPreference(
-                    DisguiseManager.PREF_STEALTH_NOTIFICATIONS);
-            if (stealthPref != null) {
-                DisguiseManager.setStealthNotificationsEnabled(
-                        requireContext(), stealthPref.isChecked());
-            }
         }
 
         private void refreshVpnNotificationIfRunning() {

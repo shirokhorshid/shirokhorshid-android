@@ -166,12 +166,6 @@
             android:title="@string/preference_disguise_identity_title"
             android:summary="@string/preference_disguise_identity_summary"
             android:defaultValue="default" />
-        <CheckBoxPreference
-            android:icon="@drawable/ic_stealth_notifications"
-            android:key="stealthNotifications"
-            android:title="@string/preference_stealth_notifications_title"
-            android:summary="@string/preference_stealth_notifications_summary"
-            android:defaultValue="false" />
     </PreferenceCategory>
     <PreferenceCategory
         android:title="@string/preference_category_info_title">

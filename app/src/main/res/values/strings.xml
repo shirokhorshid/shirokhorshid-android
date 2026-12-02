@@ -193,12 +193,11 @@
     <string name="location_permission_rationale_text">Please allow %s to access your device\'s approximate location. Your location data estimate is used to optimize the network, and is accurate to within about 3 square kilometers.</string>
 
     <!-- Stealth Mode / App Disguise -->
-    <string name="preference_category_stealth_title">Stealth Mode</string>
-    <string name="preference_disguise_identity_title">App appearance</string>
-    <string name="preference_disguise_identity_summary">Change app icon and name in launcher</string>
-    <string name="preference_stealth_notifications_title">Stealth notifications</string>
-    <string name="preference_stealth_notifications_summary">Show notifications matching disguise identity</string>
+    <string name="preference_category_stealth_title">Appearance</string>
+    <string name="preference_disguise_identity_title">App icon</string>
+    <string name="preference_disguise_identity_summary">Change the app icon, or disguise the app as another app</string>
     <string name="disguise_identity_default">Shir o Khorshid (default)</string>
+    <string name="disguise_identity_emblem">Shir o Khorshid (emblem)</string>
 
     <string name="disguise_name_calculator">Calculator</string>
     <string name="disguise_name_weather">Weather</string>
@@ -218,7 +217,7 @@
     <!-- Stealth mode: name of the alert notification channel -->
     <string name="disguise_alert_channel_name">Alerts</string>
 
-    <string name="disguise_switch_warning">The app icon and name will change after a few seconds. You may need to add the new icon to your home screen.</string>
+    <string name="disguise_switch_warning">The launcher icon will change after a few seconds. You may need to add it to your home screen again.</string>
 
     <!-- Network Sharing / LAN Proxy -->
     <string name="shareProxyOnNetworkPreference">shareProxyOnNetworkPreference</string>

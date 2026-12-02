@@ -652,8 +652,9 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
     }
 
     /**
-     * In stealth mode, makes the icon and colour match the disguise and asks Android 17+
-     * to show that icon instead of the real launcher icon. Returns false when not in stealth mode.
+     * With a disguise or the emblem icon selected, makes the notification icon and colour
+     * match it and asks Android 17+ to show that icon instead of the app's main (flag)
+     * launcher icon. Returns false for the default flag icon.
      */
     private boolean applyStealthIcon(NotificationCompat.Builder builder) {
         int glyph = DisguiseManager.getNotificationIcon(getContext(), false);
@@ -683,8 +684,10 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
      * opens the app, which shows the real message.
      */
     private void applyStealthToAlert(NotificationCompat.Builder builder) {
+        // The emblem icon gets its glyph here too, but keeps the real title and text
+        boolean iconApplied = applyStealthIcon(builder);
         String title = DisguiseManager.getNotificationTitle(getContext());
-        if (title == null || !applyStealthIcon(builder)) {
+        if (!iconApplied || title == null) {
             return;
         }
         String text = getContext().getString(R.string.disguise_notif_alert_text);

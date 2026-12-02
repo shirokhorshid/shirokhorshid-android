@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Per-side insets scale the Papirus art to fit the 33dp-radius safe zone that every
-     launcher mask keeps visible, and shift it so the main shape (the calculator's keypad, the notes board, the weather
-     disc, the clock face) sits at the exact centre. -->
+     launcher mask keeps visible, and shift it so the main shape (the calculator's
+     keypad, the notes board, the weather disc, the clock face) sits at the exact centre. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@android:color/white" />
     <foreground>
@@ -12,4 +12,10 @@
             android:insetRight="11dp"
             android:insetBottom="9.5dp" />
     </foreground>
+    <!-- Themed-icon (Android 13+) layer: the notification glyph -->
+    <monochrome>
+        <inset
+            android:drawable="@drawable/ic_notif_calculator"
+            android:inset="30dp" />
+    </monochrome>
 </adaptive-icon>

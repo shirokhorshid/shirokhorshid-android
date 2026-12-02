@@ -40,6 +40,8 @@ public class TunnelVpnService extends VpnService {
         // upgrade one will not be updated until something else triggers them to be updated. This could be fixed by
         // adding a broadcast receiver for locale changes but ATM it feels not worth the effort.
         m_Manager.updateContext(this);
+        // The emblem launcher icon has light and dark versions; nudge the launcher to reload it
+        DisguiseManager.refreshLauncherIconIfThemeChanged(this);
         LocaleManager localeManager = LocaleManager.getInstance(this);
         if (localeManager.isSetToSystemLocale()) {
             m_Manager.updateNotifications();
