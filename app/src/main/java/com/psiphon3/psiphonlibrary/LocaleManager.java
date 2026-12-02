@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.Build;
+import android.os.LocaleList;
 import android.preference.Preference;
 import android.preference.PreferenceManager;
 
@@ -81,7 +82,43 @@ public class LocaleManager {
 
     Context setNewLocale(Context context, String language) {
         persistLanguage(language);
+        applySystemAppLocale(context, language);
         return updateResources(context, language);
+    }
+
+    /**
+     * Mirrors an in-app language choice into Android's per-app language setting (Android 13+).
+     * Wrapping each context's resources isn't enough on recent Android (seen on Android 17):
+     * the app stays in the system language. The per-app setting applies to every screen and
+     * process. Call at app start so a choice made before this fix is applied too.
+     */
+    public void syncSystemAppLocale(Context context) {
+        String language = getLanguage();
+        // "System" leaves any per-app language chosen in Android's own settings alone
+        if (!isSystemLocale(language)) {
+            applySystemAppLocale(context, language);
+        }
+    }
+
+    private static void applySystemAppLocale(Context context, String language) {
+        if (Build.VERSION.SDK_INT < 33) {
+            return;
+        }
+        try {
+            android.app.LocaleManager systemLocaleManager =
+                    context.getSystemService(android.app.LocaleManager.class);
+            if (systemLocaleManager == null) {
+                return;
+            }
+            LocaleList locales = USE_SYSTEM_LANGUAGE_VAL.equals(language)
+                    ? LocaleList.getEmptyLocaleList()
+                    : new LocaleList(fromLanguageCode(language));
+            if (!locales.equals(systemLocaleManager.getApplicationLocales())) {
+                systemLocaleManager.setApplicationLocales(locales);
+            }
+        } catch (RuntimeException ignored) {
+            // Best effort: the resource wrapping below still applies the language where it works
+        }
     }
 
     Context resetToSystemLocale(Context context) {
