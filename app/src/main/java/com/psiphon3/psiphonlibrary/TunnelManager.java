@@ -174,6 +174,7 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
         int shareProxyOnNetworkHttpPort = 0;
         String shareProxyOnNetworkUsername = "";
         String shareProxyOnNetworkPassword = "";
+        boolean serverPreferences = false; // pinned/avoided servers; main tunnel only
     }
 
     private Config m_tunnelConfig;
@@ -438,6 +439,7 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
         }
 
         stopAndWaitForTunnel();
+        new ServerHistoryStore(getContext()).clearCurrent();
         m_compositeDisposable.dispose();
         // Unregister host service for the VPN manager
         m_vpnManager.unregisterHostService();
@@ -1936,6 +1938,15 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
                 json.put("EgressRegion", egressRegion);
             }
 
+            // Server pins and avoids (salted codes only, see ServerHistoryStore). Not logged.
+            if (tunnelConfig.serverPreferences && !temporaryTunnel) {
+                try {
+                    new ServerHistoryStore(context).addToTunnelConfig(json);
+                } catch (Exception e) {
+                    // The feature is optional; never block the tunnel config on it.
+                }
+            }
+
             if (tunnelConfig.disableTimeouts) {
                 //disable timeouts
                 MyLog.i("DisableTimeouts", "disableTimeouts", true);
@@ -2172,9 +2183,13 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
         setPlatformAffixes(m_tunnel, null);
         // Sync instance fallback state into config for the static buildTunnelCoreConfig
         m_tunnelConfig.conduitFallbackToPublic = m_conduitFallbackToPublic;
+        m_tunnelConfig.serverPreferences = true;
         String config = buildTunnelCoreConfig(getContext(), m_tunnelConfig, true, null);
         return config == null ? "" : config;
     }
+
+    private static final String NOTICE_CONNECTED_SERVER_HASH = "ConnectedServerHash: ";
+    private static final String NOTICE_SERVER_PREFERENCE_STATUS = "ServerPreferenceStatus: ";
 
     @Override
     public void onDiagnosticMessage(final String message) {
@@ -2183,6 +2198,19 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
         m_Handler.post(new Runnable() {
             @Override
             public void run() {
+                // Server pins/avoids: record the salted code of the connected server and the
+                // availability of requested codes. Never logged.
+                if (message.startsWith(NOTICE_CONNECTED_SERVER_HASH)) {
+                    new ServerHistoryStore(getContext()).onConnectedServerHash(
+                            message.substring(NOTICE_CONNECTED_SERVER_HASH.length()));
+                    return;
+                }
+                if (message.startsWith(NOTICE_SERVER_PREFERENCE_STATUS)) {
+                    new ServerHistoryStore(getContext()).onServerPreferenceStatus(
+                            message.substring(NOTICE_SERVER_PREFERENCE_STATUS.length()));
+                    return;
+                }
+
                 // Check for Conduit proxy messages and display in UI
                 
                 // Pattern for "trying Conduit relay (country: XX)"
@@ -2603,6 +2631,7 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
             @Override
             public void run() {
                 m_networkConnectionStatePublishRelay.accept(TunnelState.ConnectionData.NetworkConnectionState.CONNECTING);
+                new ServerHistoryStore(getContext()).clearCurrent();
                 DataTransferStats.getDataTransferStatsForService().stop();
                 m_tunnelState.homePages.clear();
 

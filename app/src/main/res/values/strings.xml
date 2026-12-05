@@ -248,4 +248,47 @@
     <string name="lan_proxy_configure_hint">Configure other devices\' proxy settings with these addresses</string>
     <string name="log_lan_sharing_enabled">Network sharing enabled — proxy exposed on LAN</string>
 
+    <!-- Servers: pinned / avoided servers -->
+    <string name="servers_title">Servers</string>
+    <string name="servers_settings_summary">%1$s pinned · %2$s recent</string>
+    <string name="servers_settings_summary_empty">No servers yet</string>
+    <string name="servers_section_pinned">Pinned · tried first</string>
+    <string name="servers_section_pinned_hint">Drag to reorder</string>
+    <string name="servers_section_recent">Recent</string>
+    <string name="servers_section_recent_hint">Tap a server for options</string>
+    <string name="servers_section_avoided">Avoided · tried last</string>
+    <string name="servers_unavailable">Unavailable</string>
+    <string name="servers_region_hint">Region is set to “%1$s”; pinned servers in other regions are skipped.</string>
+    <string name="servers_empty_title">No servers yet</string>
+    <string name="servers_empty_body">Servers you connect to will show up here. Pin the ones that work well and they\'ll be tried first next time.</string>
+    <string name="servers_menu_clear_history">Clear history</string>
+    <string name="servers_clear_dialog_title">Clear server history?</string>
+    <string name="servers_clear_dialog_message">This removes every server from this phone, including your pinned ones. It can\'t be undone.</string>
+    <string name="servers_clear_dialog_message_no_pins">This removes every server from this phone. It can\'t be undone.</string>
+    <string name="servers_clear_dialog_note">New codes will be generated, so old screenshots won\'t match.</string>
+    <string name="servers_clear_dialog_confirm">Clear</string>
+    <string name="servers_sheet_pin">Pin</string>
+    <string name="servers_sheet_pin_sub">Tried first, after your other pinned servers</string>
+    <string name="servers_sheet_none">No preference</string>
+    <string name="servers_sheet_none_sub">The app decides, as usual</string>
+    <string name="servers_sheet_avoid">Avoid</string>
+    <string name="servers_sheet_avoid_sub">Tried last. Still used if nothing else connects</string>
+    <string name="servers_sheet_remove">Remove from history</string>
+    <string name="servers_sheet_meta">%1$s · last used %2$s</string>
+    <string name="servers_snackbar_unpinned">Unpinned</string>
+    <string name="servers_snackbar_removed">Removed from history</string>
+    <string name="servers_undo">Undo</string>
+    <string name="servers_pin_desc">Pin</string>
+    <string name="servers_unpin_desc">Unpin</string>
+    <string name="servers_avoided_desc">Avoided</string>
+    <string name="servers_drag_handle_desc">Drag to reorder</string>
+    <string name="servers_just_now">just now</string>
+    <string name="home_server_card_title">This server</string>
+    <string name="home_server_pin">Pin</string>
+    <string name="home_server_pinned">Pinned</string>
+    <string name="home_server_avoid">Avoid</string>
+    <string name="home_server_avoided_meta">Avoided · tried last from now on</string>
+    <string name="home_server_avoided_fallback">Connected to a server you avoided. Nothing else answered.</string>
+    <string name="home_server_switch_now">Switch server now</string>
+    <string name="home_server_stop_avoiding">Stop avoiding</string>
 </resources>

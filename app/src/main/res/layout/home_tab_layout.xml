@@ -31,6 +31,8 @@
                     android:padding="10dp"
                     android:scaleType="fitCenter" />
 
+                <include layout="@layout/home_server_card" />
+
                 <TextView
                     android:id="@+id/versionline"
                     android:layout_width="wrap_content"

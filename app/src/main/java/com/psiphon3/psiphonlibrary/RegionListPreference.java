@@ -201,6 +201,25 @@ public class RegionListPreference extends Preference {
         allRegions.put("ZA", new Region("ZA", R.string.region_name_za, R.drawable.flag_za));
     }
 
+    /** Flag drawable for a region code, or the "any" flag when unknown. */
+    public static int getFlagResourceId(String regionCode) {
+        Region region = regionCode == null ? null : allRegions.get(regionCode);
+        return region != null ? region.flagResourceId : R.drawable.flag_any;
+    }
+
+    /** Localized region name for a region code, falling back to the system country name. */
+    public static String getRegionName(Context context, String regionCode) {
+        if (regionCode == null || regionCode.isEmpty()) {
+            return "";
+        }
+        Region region = allRegions.get(regionCode);
+        if (region != null && !PsiphonConstants.REGION_CODE_ANY.equals(regionCode)) {
+            return context.getString(region.nameResourceId);
+        }
+        String name = new java.util.Locale("", regionCode).getDisplayCountry();
+        return name == null || name.isEmpty() ? regionCode : name;
+    }
+
 
     private class RegionRecyclerViewAdapter extends RecyclerView.Adapter<ViewHolder> {
         private final LayoutInflater inflater;

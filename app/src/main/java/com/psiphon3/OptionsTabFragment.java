@@ -21,6 +21,7 @@ import com.psiphon3.psiphonlibrary.ProxyOptionsPreferenceActivity;
 import com.psiphon3.psiphonlibrary.PsiphonConstants;
 import com.psiphon3.psiphonlibrary.PsiphonPreferenceFragmentCompat;
 import com.psiphon3.psiphonlibrary.RegionListPreference;
+import com.psiphon3.psiphonlibrary.ServersActivity;
 import com.psiphon3.psiphonlibrary.TunnelServiceInteractor;
 import com.psiphon3.psiphonlibrary.UpstreamProxySettings;
 import com.psiphon3.psiphonlibrary.Utils;
@@ -46,6 +47,7 @@ public class OptionsTabFragment extends PsiphonPreferenceFragmentCompat {
     private RegionListPreference regionListPreference;
     private Preference vpnOptionsPreference;
     private Preference proxyOptionsPreference;
+    private Preference serversPreference;
     private AppPreferences multiProcessPreferences;
     private MainActivityViewModel viewModel;
     private final CompositeDisposable compositeDisposable = new CompositeDisposable();
@@ -66,6 +68,15 @@ public class OptionsTabFragment extends PsiphonPreferenceFragmentCompat {
                 onRegionSelected(regionCode);
                 regionListPreference.setCurrentRegionFromPreferences();
             }
+        });
+
+        serversPreference = findPreference(getContext().getString(R.string.serversPreferenceKey));
+        serversPreference.setOnPreferenceClickListener(__ -> {
+            final FragmentActivity activity = getActivity();
+            if (activity != null && !activity.isFinishing()) {
+                startActivity(new Intent(activity, ServersActivity.class));
+            }
+            return true;
         });
 
         Preference feedbackPreference = findPreference(getContext().getString(R.string.feedbackPreferenceKey));
@@ -113,6 +124,7 @@ public class OptionsTabFragment extends PsiphonPreferenceFragmentCompat {
         // onResume is called after onCreatePreferences and after onActivityResult
         // so this is a pretty good place to update displayed preferences summaries
         setSummaryFromPreferences();
+        serversPreference.setSummary(ServersActivity.getSettingsSummary(requireContext()));
     }
 
     @Override

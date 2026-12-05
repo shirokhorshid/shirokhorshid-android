@@ -40,6 +40,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -48,13 +49,18 @@ import android.widget.ViewFlipper;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.TextViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.psiphon3.psiphonlibrary.EmbeddedValues;
 import com.psiphon3.psiphonlibrary.LocalizedActivities;
+import com.psiphon3.psiphonlibrary.ServerHistoryStore;
+import com.psiphon3.psiphonlibrary.ServerUi;
 
 import net.grandcentrix.tray.AppPreferences;
+import net.grandcentrix.tray.core.OnTrayPreferenceChangeListener;
 
 import java.net.Inet4Address;
 import java.net.InetAddress;
@@ -81,6 +87,20 @@ public class HomeTabFragment extends Fragment {
     private final CompositeDisposable compositeDisposable = new CompositeDisposable();
     private TextView lastLogEntryTv;
     private ObjectAnimator pulseAnimator;
+
+    // "This server" card (pinned / avoided servers).
+    private View serverCard;
+    private ImageView serverFlag;
+    private TextView serverCode;
+    private TextView serverMeta;
+    private TextView serverButton1;
+    private TextView serverButton2;
+    private ServerHistoryStore serverStore;
+    private boolean tunnelConnected = false;
+    // State of the current server before "Avoid" was tapped on the card, for Undo.
+    private ServerHistoryStore.Entry avoidUndoSnapshot;
+    // Tray keeps listeners in a WeakHashMap: hold a strong reference.
+    private final OnTrayPreferenceChangeListener serverStoreListener = items -> updateServerCard();
 
     // LAN proxy info views
     private LinearLayout lanProxyInfoSection;
@@ -115,6 +135,14 @@ public class HomeTabFragment extends Fragment {
 
         lastLogEntryTv = view.findViewById(R.id.lastlogline);
 
+        serverCard = view.findViewById(R.id.homeServerCard);
+        serverFlag = view.findViewById(R.id.homeServerFlag);
+        serverCode = view.findViewById(R.id.homeServerCode);
+        serverMeta = view.findViewById(R.id.homeServerMeta);
+        serverButton1 = view.findViewById(R.id.homeServerButton1);
+        serverButton2 = view.findViewById(R.id.homeServerButton2);
+        serverStore = new ServerHistoryStore(requireContext());
+
         // LAN proxy info views
         lanProxyInfoSection = view.findViewById(R.id.lanProxyInfoSection);
         lanProxyHttpText = view.findViewById(R.id.lanProxyHttpText);
@@ -131,11 +159,13 @@ public class HomeTabFragment extends Fragment {
     public void onPause() {
         super.onPause();
         compositeDisposable.clear();
+        serverStore.unregisterListener(serverStoreListener);
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        serverStore.registerListener(serverStoreListener);
         // Observe last log entry to display.
         compositeDisposable.add(viewModel.lastLogEntryFlowable()
                 .observeOn(AndroidSchedulers.mainThread())
@@ -149,6 +179,10 @@ public class HomeTabFragment extends Fragment {
                 .observeOn(AndroidSchedulers.mainThread())
                 // Update the connection status UI
                 .doOnNext(this::updateStatusUI)
+                .doOnNext(tunnelState -> {
+                    tunnelConnected = tunnelState.isRunning() && tunnelState.connectionData().isConnected();
+                    updateServerCard();
+                })
                 // Check for URLs to be opened in the embedded web view.
                 .doOnNext(tunnelState -> {
                     // If the tunnel is either stopped or running but not connected
@@ -185,6 +219,113 @@ public class HomeTabFragment extends Fragment {
         stopPulseAnimation();
         if (sponsorHomePage != null) {
             sponsorHomePage.stop();
+        }
+    }
+
+    private void updateServerCard() {
+        if (serverCard == null || getContext() == null) {
+            return;
+        }
+        ServerHistoryStore.Current current = tunnelConnected ? serverStore.getCurrent() : null;
+        if (current == null) {
+            serverCard.setVisibility(View.GONE);
+            avoidUndoSnapshot = null;
+            return;
+        }
+        Context context = requireContext();
+        ServerHistoryStore.Entry entry = serverStore.get(current.code);
+        ServerHistoryStore.State state = entry != null ? entry.state : ServerHistoryStore.State.NONE;
+        String region = entry != null && !TextUtils.isEmpty(entry.region) ? entry.region : current.region;
+        String protocol = entry != null && !TextUtils.isEmpty(entry.protocol) ? entry.protocol : current.protocol;
+        if (avoidUndoSnapshot != null && !avoidUndoSnapshot.code.equals(current.code)) {
+            avoidUndoSnapshot = null;
+        }
+
+        serverCard.setVisibility(View.VISIBLE);
+        serverFlag.setImageResource(ServerUi.flag(region));
+        serverCode.setText(ServerUi.code(current.code));
+
+        if (state == ServerHistoryStore.State.AVOIDED) {
+            // Pin/avoid changes only reach tunnel-core when the tunnel is (re)configured. If
+            // the avoid is newer than the running config, it hasn't been applied yet; only an
+            // avoid the tunnel already knew about means nothing else answered.
+            boolean avoidedNow = entry.stateChangedAt > serverStore.getConfigAt();
+            serverMeta.setText(avoidedNow ? R.string.home_server_avoided_meta
+                    : R.string.home_server_avoided_fallback);
+            TextViewCompat.setCompoundDrawablesRelative(serverMeta,
+                    ServerUi.icon(context, R.drawable.ic_server_avoid, R.color.servers_text2, 14),
+                    null, null, null);
+            serverCode.setAlpha(0.6f);
+            serverFlag.setAlpha(0.6f);
+
+            styleServerButton(serverButton1, true, R.string.home_server_switch_now, R.drawable.ic_server_swap, 2f);
+            serverButton1.setOnClickListener(v -> switchServerNow());
+            boolean canUndo = avoidedNow && avoidUndoSnapshot != null;
+            styleServerButton(serverButton2, false,
+                    canUndo ? R.string.servers_undo : R.string.home_server_stop_avoiding, 0, 1f);
+            serverButton2.setOnClickListener(v -> {
+                ServerHistoryStore.Entry snapshot = avoidUndoSnapshot;
+                avoidUndoSnapshot = null;
+                if (snapshot != null && snapshot.code.equals(current.code)) {
+                    serverStore.restore(snapshot);
+                } else {
+                    serverStore.setState(current.code, ServerHistoryStore.State.NONE);
+                }
+                updateServerCard();
+            });
+        } else {
+            serverMeta.setText(ServerUi.regionAndProtocol(context, region, protocol, true));
+            TextViewCompat.setCompoundDrawablesRelative(serverMeta, null, null, null, null);
+            serverCode.setAlpha(1f);
+            serverFlag.setAlpha(1f);
+
+            boolean pinned = state == ServerHistoryStore.State.PINNED;
+            styleServerButton(serverButton1, false,
+                    pinned ? R.string.home_server_pinned : R.string.home_server_pin,
+                    pinned ? R.drawable.ic_server_pin : R.drawable.ic_server_pin_outline, 1f);
+            if (pinned) {
+                serverButton1.setTextColor(ContextCompat.getColor(context, R.color.servers_accent));
+                TextViewCompat.setCompoundDrawablesRelative(serverButton1,
+                        ServerUi.icon(context, R.drawable.ic_server_pin, R.color.servers_accent, 18),
+                        null, null, null);
+            }
+            serverButton1.setOnClickListener(v -> {
+                serverStore.setState(current.code, pinned
+                        ? ServerHistoryStore.State.NONE : ServerHistoryStore.State.PINNED);
+                updateServerCard();
+            });
+            styleServerButton(serverButton2, false, R.string.home_server_avoid,
+                    R.drawable.ic_server_avoid_outline, 1f);
+            serverButton2.setOnClickListener(v -> {
+                ServerHistoryStore.Entry before = serverStore.get(current.code);
+                avoidUndoSnapshot = before != null ? before.copy() : null;
+                serverStore.setState(current.code, ServerHistoryStore.State.AVOIDED);
+                updateServerCard();
+            });
+        }
+    }
+
+    /** Primary: filled accent pill. Otherwise: outlined pill. */
+    private void styleServerButton(TextView button, boolean primary, int textRes, int iconRes, float weight) {
+        Context context = button.getContext();
+        int color = primary ? R.color.servers_on_accent : R.color.servers_text;
+        button.setText(textRes);
+        button.setBackgroundResource(primary ? R.drawable.bg_server_pill_primary : R.drawable.bg_server_pill);
+        button.setTextColor(ContextCompat.getColor(context, color));
+        TextViewCompat.setCompoundDrawablesRelative(button,
+                iconRes != 0 ? ServerUi.icon(context, iconRes, color, 18) : null, null, null, null);
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) button.getLayoutParams();
+        if (lp.weight != weight) {
+            lp.weight = weight;
+            button.setLayoutParams(lp);
+        }
+    }
+
+    /** Restarts the tunnel so it reconnects with the updated avoided list. */
+    private void switchServerNow() {
+        if (getActivity() instanceof LocalizedActivities.AppCompatActivity) {
+            ((LocalizedActivities.AppCompatActivity) getActivity())
+                    .getTunnelServiceInteractor().commandTunnelRestart();
         }
     }
 

@@ -6,6 +6,10 @@
         android:key="@string/regionPreferenceKey"
         android:title="@string/region_selector" />
     <Preference
+        android:icon="@drawable/ic_servers"
+        android:key="@string/serversPreferenceKey"
+        android:title="@string/servers_title" />
+    <Preference
         android:icon="@drawable/baseline_vpn_key_white_24"
         android:key="@string/vpnOptionsPreferenceKey"
         android:title="@string/label_vpn_settings" />
