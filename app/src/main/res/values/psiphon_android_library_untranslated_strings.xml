@@ -36,6 +36,7 @@
     <string name="protocolSelectionPreference" translatable="false">protocolSelectionPreference</string>
     <string name="beastModePreference" translatable="false">beastModePreference</string>
     <string name="beastModeWorkersPreference" translatable="false">beastModeWorkersPreference</string>
+    <string name="customTunnelProtocolsPreference" translatable="false">customTunnelProtocolsPreference</string>
     <string name="rejectCensoredCountryProxiesPreference" translatable="false">rejectCensoredCountryProxiesPreference</string>
     <string name="unsafeTrafficAlertsPreference" translatable="false">unsafeTrafficAlertsPreference</string>
     <string name="egressRegionPreference">egressRegionPreference</string>
@@ -62,20 +63,6 @@
     <string-array name="languages">
         <item>فارسی,fa</item>
         <item>English,en</item>
-    </string-array>
-
-    <string-array name="protocol_selection_entries" translatable="false">
-        <item>@string/protocol_auto</item>
-        <item>@string/protocol_direct</item>
-        <item>@string/protocol_cdn_fronting</item>
-        <item>@string/protocol_conduit</item>
-    </string-array>
-
-    <string-array name="protocol_selection_values" translatable="false">
-        <item>auto</item>
-        <item>direct</item>
-        <item>cdn_fronting</item>
-        <item>conduit</item>
     </string-array>
 
     <string-array name="conduit_mode_entries" translatable="false">

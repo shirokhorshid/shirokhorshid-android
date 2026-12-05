@@ -410,6 +410,17 @@ public class OptionsTabFragment extends PsiphonPreferenceFragmentCompat {
             return true;
         }
 
+        // check if the expert custom protocol list has changed. It is remembered while a
+        // preset is chosen, so it only matters when Custom is the selection.
+        String customProtocolsNew =
+                prefs.getString(getString(R.string.customTunnelProtocolsPreference), "");
+        String customProtocolsCurrent =
+                multiProcessPreferences.getString(getString(R.string.customTunnelProtocolsPreference), "");
+        if ("custom".equals(protocolSelectionNew)
+                && !customProtocolsCurrent.equals(customProtocolsNew)) {
+            return true;
+        }
+
         // check if CDN fronting custom IPs have changed
         String cdnFrontingCustomIpListNew =
                 prefs.getString(getString(R.string.cdnFrontingCustomIpListPreference), "");
@@ -560,6 +571,7 @@ public class OptionsTabFragment extends PsiphonPreferenceFragmentCompat {
                 new SharedPreferencesImport(requireContext(), prefName, getString(R.string.autoOpenHomepagePreference), getString(R.string.autoOpenHomepagePreference)),
                 new SharedPreferencesImport(requireContext(), prefName, getString(R.string.nfcBumpPreference), getString(R.string.nfcBumpPreference)),
                 new SharedPreferencesImport(requireContext(), prefName, getString(R.string.protocolSelectionPreference), getString(R.string.protocolSelectionPreference)),
+                new SharedPreferencesImport(requireContext(), prefName, getString(R.string.customTunnelProtocolsPreference), getString(R.string.customTunnelProtocolsPreference)),
                 new SharedPreferencesImport(requireContext(), prefName, getString(R.string.cdnFrontingCustomIpListPreference), getString(R.string.cdnFrontingCustomIpListPreference)),
                 new SharedPreferencesImport(requireContext(), prefName, getString(R.string.cdnFrontingCustomSniPreference), getString(R.string.cdnFrontingCustomSniPreference)),
                 new SharedPreferencesImport(requireContext(), prefName, getString(R.string.beastModePreference), getString(R.string.beastModePreference)),

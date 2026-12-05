@@ -45,6 +45,7 @@ import androidx.preference.SwitchPreference;
 import com.psiphon3.MainActivityViewModel;
 import com.psiphon3.R;
 
+import java.util.List;
 import java.util.Locale;
 
 public class MoreOptionsPreferenceActivity extends LocalizedActivities.AppCompatActivity {
@@ -65,11 +66,25 @@ public class MoreOptionsPreferenceActivity extends LocalizedActivities.AppCompat
         getLifecycle().addObserver(viewModel);
     }
 
+    @Override
+    public boolean onSupportNavigateUp() {
+        // The toolbar arrow on a sub-page (e.g. the protocol page) goes back to More
+        // options, like the system back button, instead of leaving to the parent activity.
+        if (getSupportFragmentManager().getBackStackEntryCount() > 0) {
+            getSupportFragmentManager().popBackStack();
+            return true;
+        }
+        return super.onSupportNavigateUp();
+    }
+
     public static class MoreOptionsPreferenceFragment extends PsiphonPreferenceFragmentCompat
             implements SharedPreferences.OnSharedPreferenceChangeListener {
         ListPreference mLanguageSelector;
         EditTextPreference mCdnFrontingCustomIpList;
         EditTextPreference mCdnFrontingCustomSni;
+        Preference mProtocolSelectionPreference;
+        PreferenceCategory mCdnFrontingCategory;
+        PreferenceCategory mConduitCategory;
         EditTextPreference mShareProxySocksPort;
         EditTextPreference mShareProxyHttpPort;
         EditTextPreference mShareProxyUsername;
@@ -133,12 +148,27 @@ public class MoreOptionsPreferenceActivity extends LocalizedActivities.AppCompat
                 preferences.removePreferenceRecursively(getString(R.string.nfcBumpPreference));
             }
 
-            // Protocol selection
-            ListPreference protocolSelectionList =
-                    (ListPreference) preferences.findPreference(getString(R.string.protocolSelectionPreference));
-            String protocolValue = preferenceGetter.getString(getString(R.string.protocolSelectionPreference), "auto");
-            protocolSelectionList.setValue(protocolValue);
-            updateProtocolSelectionSummary(protocolSelectionList, protocolValue);
+            // Protocol selection: one row that opens ProtocolSelectionFragment, where the
+            // groups are presets and "custom" is the user's own protocol list. Seed the local
+            // prefs from the cross-process store so that page and OptionsTabFragment see the
+            // values currently in use.
+            mProtocolSelectionPreference =
+                    preferences.findPreference(getString(R.string.protocolSelectionPreference));
+            getPreferenceManager().getSharedPreferences().edit()
+                    .putString(getString(R.string.protocolSelectionPreference),
+                            preferenceGetter.getString(getString(R.string.protocolSelectionPreference), "auto"))
+                    .putString(getString(R.string.customTunnelProtocolsPreference),
+                            preferenceGetter.getString(getString(R.string.customTunnelProtocolsPreference), ""))
+                    .apply();
+            if (mProtocolSelectionPreference != null) {
+                mProtocolSelectionPreference.setOnPreferenceClickListener(preference -> {
+                    getParentFragmentManager().beginTransaction()
+                            .replace(android.R.id.content, new ProtocolSelectionFragment())
+                            .addToBackStack(null)
+                            .commit();
+                    return true;
+                });
+            }
 
             mCdnFrontingCustomIpList = (EditTextPreference) preferences
                     .findPreference(getString(R.string.cdnFrontingCustomIpListPreference));
@@ -208,30 +238,11 @@ public class MoreOptionsPreferenceActivity extends LocalizedActivities.AppCompat
             }
 
             // Set initial protocol-specific category visibility.
-            PreferenceCategory cdnFrontingCategory =
+            mCdnFrontingCategory =
                     (PreferenceCategory) preferences.findPreference("cdnFrontingCategory");
-            if (cdnFrontingCategory != null) {
-                cdnFrontingCategory.setVisible(isCdnFrontingRelevantProtocol(protocolValue));
-            }
-
-            PreferenceCategory conduitCategory =
+            mConduitCategory =
                     (PreferenceCategory) preferences.findPreference("conduitCategory");
-            if (conduitCategory != null) {
-                conduitCategory.setVisible(isConduitRelevantProtocol(protocolValue));
-            }
-
-            protocolSelectionList.setOnPreferenceChangeListener((preference, newValue) -> {
-                String protocol = (String) newValue;
-                updateProtocolSelectionSummary((ListPreference) preference, protocol);
-                if (cdnFrontingCategory != null) {
-                    cdnFrontingCategory.setVisible(isCdnFrontingRelevantProtocol(protocol));
-                }
-                // Show conduit settings only when protocol is auto or conduit
-                if (conduitCategory != null) {
-                    conduitCategory.setVisible(isConduitRelevantProtocol(protocol));
-                }
-                return true;
-            });
+            refreshProtocolSelection();
 
             setupLanguageSelector(preferences);
             setupDisguise(preferences);
@@ -243,6 +254,8 @@ public class MoreOptionsPreferenceActivity extends LocalizedActivities.AppCompat
         @Override
         public void onResume() {
             super.onResume();
+            // Pick up changes made on the protocol selection page.
+            refreshProtocolSelection();
             // Set up a listener whenever a key changes
             getPreferenceScreen().getSharedPreferences().registerOnSharedPreferenceChangeListener(this);
         }
@@ -295,32 +308,58 @@ public class MoreOptionsPreferenceActivity extends LocalizedActivities.AppCompat
             requireActivity().finish();
         }
 
-        private void updateProtocolSelectionSummary(ListPreference preference, String value) {
-            switch (value) {
-                case "conduit":
-                    preference.setSummary(getString(R.string.protocolSelectionSummaryConduit));
-                    break;
-                case "cdn_fronting":
-                    preference.setSummary(getString(R.string.protocolSelectionSummaryCdnFronting));
-                    break;
-                case "direct":
-                    preference.setSummary(getString(R.string.protocolSelectionSummaryDirect));
-                    break;
-                case "auto":
-                default:
-                    preference.setSummary(getString(R.string.protocolSelectionSummaryAuto));
-                    break;
+        private void refreshProtocolSelection() {
+            SharedPreferences prefs = getPreferenceManager().getSharedPreferences();
+            String protocol = prefs.getString(getString(R.string.protocolSelectionPreference), "auto");
+            List<String> custom = CustomTunnelProtocols.parse(
+                    prefs.getString(getString(R.string.customTunnelProtocolsPreference), ""));
+            if (CustomTunnelProtocols.SELECTION_CUSTOM.equals(protocol) && custom.isEmpty()) {
+                // The tunnel treats an empty custom list as Auto; show it that way too.
+                protocol = "auto";
+            }
+            if (mProtocolSelectionPreference != null) {
+                mProtocolSelectionPreference.setSummary(protocolSelectionSummary(protocol, custom));
+            }
+            if (mCdnFrontingCategory != null) {
+                mCdnFrontingCategory.setVisible(isCdnFrontingRelevantProtocol(protocol, custom));
+            }
+            // Show conduit settings only when conduit protocols can be used
+            if (mConduitCategory != null) {
+                mConduitCategory.setVisible(isConduitRelevantProtocol(protocol, custom));
             }
         }
 
-        private boolean isConduitRelevantProtocol(String protocol) {
-            return "auto".equals(protocol) || "conduit".equals(protocol);
+        private String protocolSelectionSummary(String value, List<String> custom) {
+            switch (value) {
+                case CustomTunnelProtocols.SELECTION_CUSTOM:
+                    return getResources().getQuantityString(
+                            R.plurals.protocol_custom_summary, custom.size(), custom.size());
+                case "conduit":
+                    return getString(R.string.protocolSelectionSummaryConduit);
+                case "cdn_fronting":
+                    return getString(R.string.protocolSelectionSummaryCdnFronting);
+                case "direct":
+                    return getString(R.string.protocolSelectionSummaryDirect);
+                case "auto":
+                default:
+                    return getString(R.string.protocolSelectionSummaryAuto);
+            }
         }
 
-        private boolean isCdnFrontingRelevantProtocol(String protocol) {
+        private boolean isConduitRelevantProtocol(String protocol, List<String> custom) {
+            return "auto".equals(protocol) || "conduit".equals(protocol) ||
+                    (CustomTunnelProtocols.SELECTION_CUSTOM.equals(protocol)
+                            // A mixed list uses public conduits only, so the Conduit
+                            // mode setting would do nothing there.
+                            && CustomTunnelProtocols.allInproxy(custom));
+        }
+
+        private boolean isCdnFrontingRelevantProtocol(String protocol, List<String> custom) {
             return "auto".equals(protocol) ||
                     "direct".equals(protocol) ||
-                    "cdn_fronting".equals(protocol);
+                    "cdn_fronting".equals(protocol) ||
+                    (CustomTunnelProtocols.SELECTION_CUSTOM.equals(protocol)
+                            && CustomTunnelProtocols.anyCdnFronting(custom));
         }
 
         private void updateCdnFrontingCustomIpSummary(EditTextPreference preference, String value) {

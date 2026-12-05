@@ -59,14 +59,12 @@
             android:key="@string/nfcBumpPreference"
             android:title="@string/nfcBumpPreferenceTitle"
             android:summary="@string/nfcBumpPreferenceSummary" />
-        <ListPreference
+        <Preference
             android:icon="@drawable/baseline_device_hub_white_24"
             android:key="@string/protocolSelectionPreference"
+            android:persistent="false"
             android:title="@string/protocolSelectionPreferenceTitle"
-            android:summary="@string/protocolSelectionPreferenceSummary"
-            android:entries="@array/protocol_selection_entries"
-            android:entryValues="@array/protocol_selection_values"
-            android:defaultValue="auto" />
+            android:summary="@string/protocolSelectionPreferenceSummary" />
         <SwitchPreference
             android:icon="@drawable/ic_beast_mode"
             android:key="@string/beastModePreference"

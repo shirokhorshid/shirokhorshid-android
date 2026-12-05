@@ -157,7 +157,8 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
     static class Config {
         String egressRegion = PsiphonConstants.REGION_CODE_ANY;
         boolean disableTimeouts = false;
-        String protocolSelection = "auto"; // "auto", "conduit", "cdn_fronting", or "direct"
+        String protocolSelection = "auto"; // "auto", "conduit", "cdn_fronting", "direct" or "custom"
+        List<String> customTunnelProtocols = new ArrayList<>(); // used when protocolSelection is "custom"
         String cdnFrontingCustomIpList = "";
         String cdnFrontingCustomSni = "";
         boolean beastMode = true; // aggressive establishment: try all protocols on all servers
@@ -565,6 +566,9 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
             tunnelConfig.protocolSelection = multiProcessPreferences
                     .getString(getContext().getString(R.string.protocolSelectionPreference),
                             "auto");
+            tunnelConfig.customTunnelProtocols = CustomTunnelProtocols.parse(multiProcessPreferences
+                    .getString(getContext().getString(R.string.customTunnelProtocolsPreference),
+                            ""));
             tunnelConfig.cdnFrontingCustomIpList = multiProcessPreferences
                     .getString(getContext().getString(R.string.cdnFrontingCustomIpListPreference),
                             "");
@@ -1169,42 +1173,10 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
             "KP",  // North Korea
     };
 
-    private static final String[] CONDUIT_TUNNEL_PROTOCOLS = {
-            "INPROXY-WEBRTC-SSH",
-            "INPROXY-WEBRTC-OSSH",
-            "INPROXY-WEBRTC-TLS-OSSH",
-            "INPROXY-WEBRTC-UNFRONTED-MEEK-OSSH",
-            "INPROXY-WEBRTC-UNFRONTED-MEEK-HTTPS-OSSH",
-            "INPROXY-WEBRTC-UNFRONTED-MEEK-SESSION-TICKET-OSSH",
-            "INPROXY-WEBRTC-FRONTED-MEEK-OSSH",
-            "INPROXY-WEBRTC-FRONTED-MEEK-HTTP-OSSH",
-            "INPROXY-WEBRTC-QUIC-OSSH",
-            "INPROXY-WEBRTC-FRONTED-MEEK-QUIC-OSSH",
-            "INPROXY-WEBRTC-SHADOWSOCKS-OSSH",
-    };
-
-    private static final String[] CDN_FRONTING_TUNNEL_PROTOCOLS = {
-            "FRONTED-MEEK-CDN-OSSH",
-            "FRONTED-MEEK-CDN-HTTP-OSSH",
-            "FRONTED-MEEK-CDN-QUIC-OSSH",
-    };
-
-    private static final String[] DIRECT_TUNNEL_PROTOCOLS = {
-            "SSH",
-            "OSSH",
-            "TLS-OSSH",
-            "UNFRONTED-MEEK-OSSH",
-            "UNFRONTED-MEEK-HTTPS-OSSH",
-            "UNFRONTED-MEEK-SESSION-TICKET-OSSH",
-            "QUIC-OSSH",
-            "SHADOWSOCKS-OSSH",
-            "FRONTED-MEEK-OSSH",
-            "FRONTED-MEEK-CDN-OSSH",
-            "FRONTED-MEEK-HTTP-OSSH",
-            "FRONTED-MEEK-CDN-HTTP-OSSH",
-            "FRONTED-MEEK-QUIC-OSSH",
-            "FRONTED-MEEK-CDN-QUIC-OSSH",
-    };
+    // Preset protocol lists are shared with the protocol settings screen.
+    private static final String[] CONDUIT_TUNNEL_PROTOCOLS = CustomTunnelProtocols.PRESET_CONDUIT;
+    private static final String[] CDN_FRONTING_TUNNEL_PROTOCOLS = CustomTunnelProtocols.PRESET_CDN_FRONTING;
+    private static final String[] DIRECT_TUNNEL_PROTOCOLS = CustomTunnelProtocols.PRESET_DIRECT;
 
     private Handler sendDataTransferStatsHandler = new Handler();
     private final long sendDataTransferStatsIntervalMs = 1000;
@@ -1970,26 +1942,55 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
                 json.put("NetworkLatencyMultiplierLambda", 0.1);
             }
 
-            // Protocol selection: auto, conduit, CDN fronting, or direct
+            // Protocol selection: auto, conduit, CDN fronting, direct, or a custom list
             String protocolSelection = tunnelConfig.protocolSelection;
+            List<String> customProtocols = tunnelConfig.customTunnelProtocols;
+            if (CustomTunnelProtocols.SELECTION_CUSTOM.equals(protocolSelection)
+                    && (customProtocols == null || customProtocols.isEmpty())) {
+                // Nothing valid to limit to; behave like Auto rather than failing to connect.
+                MyLog.w("ProtocolSelection", "custom", "empty list, using auto");
+                protocolSelection = "auto";
+            }
+            boolean isCustom = CustomTunnelProtocols.SELECTION_CUSTOM.equals(protocolSelection);
             MyLog.i("ProtocolSelection", "mode", protocolSelection);
+            if (isCustom) {
+                MyLog.i("ProtocolSelection", "custom", customProtocols.toString());
+            }
 
             boolean enableCdnFronting =
                     "auto".equals(protocolSelection) ||
                     "direct".equals(protocolSelection) ||
-                    "cdn_fronting".equals(protocolSelection);
+                    "cdn_fronting".equals(protocolSelection) ||
+                    (isCustom && CustomTunnelProtocols.anyCdnFronting(customProtocols));
             if (enableCdnFronting) {
                 putCdnFrontingConfig(json, tunnelConfig);
             }
-            
-            if ("conduit".equals(protocolSelection)) {
-                // Conduit: only use inproxy protocols
-                json.put("LimitTunnelProtocols", makeJsonArray(CONDUIT_TUNNEL_PROTOCOLS));
+
+            boolean useConduitConfig = "conduit".equals(protocolSelection) ||
+                    (isCustom && CustomTunnelProtocols.anyInproxy(customProtocols));
+            if (useConduitConfig) {
+                if (isCustom) {
+                    // Custom list with in-proxy protocols: limit to exactly the chosen
+                    // protocols, but keep tactics and the conduit settings below, which
+                    // in-proxy needs.
+                    json.put("LimitTunnelProtocols", makeJsonArray(
+                            customProtocols.toArray(new String[0])));
+                } else {
+                    // Conduit: only use inproxy protocols
+                    json.put("LimitTunnelProtocols", makeJsonArray(CONDUIT_TUNNEL_PROTOCOLS));
+                }
                 
                 // Determine whether to use personal compartment ID based on conduit mode
                 String conduitMode = tunnelConfig.conduitMode;
                 boolean useCompartmentId = false;
-                if ("shirokhorshid".equals(conduitMode)) {
+                if (isCustom && !CustomTunnelProtocols.allInproxy(customProtocols)) {
+                    // A personal compartment ID makes tunnel-core drop every non-in-proxy
+                    // protocol, which would silently ignore most of a mixed custom list.
+                    // Use public conduits so all chosen protocols stay usable.
+                    useCompartmentId = false;
+                    MyLog.i(R.string.conduit_mode_status, MyLog.Sensitivity.NOT_SENSITIVE,
+                            context.getString(R.string.conduit_mode_public));
+                } else if ("shirokhorshid".equals(conduitMode)) {
                     // Only shirokhorshid conduits, always use compartment ID
                     useCompartmentId = true;
                     MyLog.i(R.string.conduit_mode_status, MyLog.Sensitivity.NOT_SENSITIVE,
@@ -2045,6 +2046,12 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
             } else if ("direct".equals(protocolSelection)) {
                 // Direct: use non-inproxy direct protocols plus fronting fallbacks.
                 json.put("LimitTunnelProtocols", makeJsonArray(DIRECT_TUNNEL_PROTOCOLS));
+                json.put("DisableTactics", true);
+            } else if (isCustom) {
+                // Custom list without in-proxy protocols: limit to exactly the chosen
+                // protocols, and disable tactics like Direct so they can't override it.
+                json.put("LimitTunnelProtocols", makeJsonArray(
+                        customProtocols.toArray(new String[0])));
                 json.put("DisableTactics", true);
             }
             // For "auto" mode, don't set LimitTunnelProtocols - let Psiphon choose
@@ -2638,7 +2645,10 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
      */
     private void startConduitFallbackTimerIfNeeded() {
         if (m_tunnelConfig == null) return;
-        if (!"conduit".equals(m_tunnelConfig.protocolSelection)) return;
+        boolean conduitInUse = "conduit".equals(m_tunnelConfig.protocolSelection) ||
+                (CustomTunnelProtocols.SELECTION_CUSTOM.equals(m_tunnelConfig.protocolSelection)
+                        && CustomTunnelProtocols.allInproxy(m_tunnelConfig.customTunnelProtocols));
+        if (!conduitInUse) return;
         if (!"auto".equals(m_tunnelConfig.conduitMode)) return;
         if (m_conduitFallbackToPublic) return;
         // Only start the timer once — don't restart on repeated onConnecting() calls
