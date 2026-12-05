@@ -203,6 +203,8 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
             for (Entry e : recent) {
                 items.add(Item.row(e));
             }
+            items.add(Item.footer(getString(R.string.servers_recent_footer,
+                    ServerUi.number(ServerHistoryStore.MAX_RECENT))));
         }
         if (!avoided.isEmpty()) {
             items.add(Item.section(getString(R.string.servers_section_avoided),
@@ -378,6 +380,7 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
         static final int TYPE_SECTION = 0;
         static final int TYPE_ROW = 1;
         static final int TYPE_HINT = 2;
+        static final int TYPE_FOOTER = 3;
 
         final int type;
         String title;
@@ -405,6 +408,12 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
 
         static Item hint(String text) {
             Item i = new Item(TYPE_HINT);
+            i.title = text;
+            return i;
+        }
+
+        static Item footer(String text) {
+            Item i = new Item(TYPE_FOOTER);
             i.title = text;
             return i;
         }
@@ -465,6 +474,8 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
                 return new SectionHolder(inflater.inflate(R.layout.item_server_section, parent, false));
             } else if (viewType == Item.TYPE_HINT) {
                 return new HintHolder(inflater.inflate(R.layout.item_server_hint, parent, false));
+            } else if (viewType == Item.TYPE_FOOTER) {
+                return new FooterHolder(inflater.inflate(R.layout.item_server_footer, parent, false));
             }
             return new RowHolder(inflater.inflate(R.layout.item_server_row, parent, false));
         }
@@ -486,6 +497,8 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
                 ((SectionHolder) holder).bind(item);
             } else if (holder instanceof HintHolder) {
                 ((HintHolder) holder).text.setText(item.title);
+            } else if (holder instanceof FooterHolder) {
+                ((FooterHolder) holder).text.setText(item.title);
             } else {
                 ((RowHolder) holder).bind(item.entry, rankOf(position));
             }
@@ -526,6 +539,15 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
         HintHolder(View v) {
             super(v);
             text = v.findViewById(R.id.serverHintText);
+        }
+    }
+
+    private static class FooterHolder extends RecyclerView.ViewHolder {
+        final TextView text;
+
+        FooterHolder(View v) {
+            super(v);
+            text = (TextView) v;
         }
     }
 

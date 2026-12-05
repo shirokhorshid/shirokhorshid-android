@@ -231,6 +231,7 @@
   <string name="servers_section_pinned_hint">برای جابه‌جایی بکشید</string>
   <string name="servers_section_recent">اخیر</string>
   <string name="servers_section_recent_hint">برای گزینه‌ها روی سرور بزنید</string>
+  <string name="servers_recent_footer">فقط %1$s سرور آخر شما اینجا نگه داشته می‌شود. با وصل شدن به سرورهای تازه، قدیمی‌ترها حذف می‌شوند. سرورهای سنجاق‌شده و کنارگذاشته همیشه می‌مانند.</string>
   <string name="servers_section_avoided">کنارگذاشته · آخر امتحان می‌شوند</string>
   <string name="servers_unavailable">در دسترس نیست</string>
   <string name="servers_excluded">خارج از پروتکل‌های شما</string>

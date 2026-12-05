@@ -256,6 +256,7 @@
     <string name="servers_section_pinned_hint">Drag to reorder</string>
     <string name="servers_section_recent">Recent</string>
     <string name="servers_section_recent_hint">Tap a server for options</string>
+    <string name="servers_recent_footer">Only your last %1$s servers are kept here. Older ones drop off as you connect to new ones. Pinned and avoided servers are always kept.</string>
     <string name="servers_section_avoided">Avoided · tried last</string>
     <string name="servers_unavailable">Unavailable</string>
     <string name="servers_excluded">Not in your protocols</string>

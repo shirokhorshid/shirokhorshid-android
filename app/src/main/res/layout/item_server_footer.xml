@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quiet note under a section, e.g. how many recent servers are kept. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/serverFooterText"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="start"
+    android:paddingStart="16dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="8dp"
+    android:textAlignment="viewStart"
+    android:textColor="@color/servers_text3"
+    android:textSize="12sp" />

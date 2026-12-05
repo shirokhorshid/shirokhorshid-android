@@ -56,8 +56,11 @@ import java.util.regex.Pattern;
 public class ServerHistoryStore {
     public enum State { PINNED, NONE, AVOIDED }
 
-    public static final int MAX_RECENT = 30;
-    public static final int MAX_AVOIDED = 50;
+    /**
+     * Rolling limit on recent (no-preference) servers: when a new one connects, the one used
+     * longest ago drops off. Pinned and avoided servers don't count and are never trimmed.
+     */
+    public static final int MAX_RECENT = 100;
 
     private static final String MODULE = "serverHistory";
     private static final int VERSION = 1;
@@ -349,7 +352,6 @@ public class ServerHistoryStore {
                 writeState(code, State.PINNED, max + 1, now);
             } else {
                 writeState(code, State.AVOIDED, 0, now);
-                trimAvoided();
             }
             // Recent entries are trimmed by the service (onConnectedServerHash), which owns
             // the usage keys.
@@ -441,19 +443,14 @@ public class ServerHistoryStore {
         }
     }
 
-    /** Service only: the usage keys are the service's to trim. */
+    /**
+     * Keeps the {@link #MAX_RECENT} most recently used no-preference servers. Service only:
+     * the usage keys are the service's to trim.
+     */
     private void trimRecent() {
         List<Entry> recent = recent(loadAll());
         for (int i = MAX_RECENT; i < recent.size(); i++) {
             prefs.remove(PREFIX_USAGE + recent.get(i).code);
-        }
-    }
-
-    private void trimAvoided() {
-        List<Entry> avoided = avoided(loadAll());
-        // Oldest avoid drops off first: it goes back to "no preference".
-        for (int i = MAX_AVOIDED; i < avoided.size(); i++) {
-            prefs.remove(PREFIX_STATE + avoided.get(i).code);
         }
     }
 
