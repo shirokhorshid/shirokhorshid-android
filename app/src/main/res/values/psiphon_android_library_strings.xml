@@ -14,8 +14,6 @@
     <string name="psiphon_service_notification_channel_name">Shir o Khorshid Status Changes</string>
     <string name="psiphon_upgrade_notification_channel_name">Shir o Khorshid Upgrade</string>
     <string name="psiphon_server_alert_notification_channel_name">Shir o Khorshid Server Alerts</string>
-    <!-- Name of the notification channel for 'Psiphon crashed' notifications, note that 'Crashes' is a plural noun. -->
-    <string name="psiphon_native_crash_notification_channel_name">Shir o Khorshid Crashes</string>
     <string name="vpn_service_running">VPN service running</string>
     <string name="vpn_service_revoked">VPN service revoked</string>
     <string name="current_network_type">Current network: %s</string>
@@ -89,7 +87,6 @@
     <string name="region_name_co">Colombia</string>
     <string name="region_name_my">Malaysia</string>
     <string name="about">About Shir o Khorshid</string>
-    <string name="feedback">Feedback</string>
     <string name="disableTimeoutsPreferenceSummary">Disable timeouts for slow networks</string>
     <string name="protocolSelectionPreferenceTitle">Connection Protocol</string>
     <string name="protocolSelectionPreferenceSummary">Choose how the app connects to servers</string>

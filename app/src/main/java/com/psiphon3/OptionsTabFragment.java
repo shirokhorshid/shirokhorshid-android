@@ -79,9 +79,6 @@ public class OptionsTabFragment extends PsiphonPreferenceFragmentCompat {
             return true;
         });
 
-        Preference feedbackPreference = findPreference(getContext().getString(R.string.feedbackPreferenceKey));
-        feedbackPreference.setIntent(new Intent(getActivity(), FeedbackActivity.class));
-
         Preference moreOptionsPreference = findPreference(getContext().getString(R.string.moreOptionsPreferenceKey));
         moreOptionsPreference.setOnPreferenceClickListener(__ -> {
             final FragmentActivity activity = getActivity();

@@ -2,9 +2,6 @@
 <resources>
   <string name="open_browser">باز کردن مرورگر</string>
   <string name="clear_logs">پاک کردن گزارش‌ها</string>
-  <string name="FeedbackActivity.DefaultText">اگر کدام نظر خاص دارید، به معلومات بیشتر در مورد ویب سایت‌های که کار نمیکنند نیاز دارید یا اگر این فورم برایتان کار نمیکند، لطفاً به &lt;a href=\"mailto:feedback@psiphon.ca\"&gt;feedback@psiphon.ca&lt;/a&gt;. ایمیل بفرستید.</string>
-  <string name="FeedbackActivity.Success">از اینکه نظرتان را ارسال کردید سپاسگزار هستیم</string>
-  <string name="FeedbackActivity.Failure">ارسال ناموفق بود. لطفاً دوباره امتحان کنید.</string>
   <string name="StatusActivity.VpnRevokedTitle">VPN Psiphon متوقف شده است</string>
   <string name="StatusActivity.VpnRevokedMessage">VPN Psiphon توسط شما یا برنامه دیگری قطع شده است. چندین برنامه VPN نمی‌توانند همزمان کار کنند. بررسی کنید که آیا برنامه VPN دیگری نصب شده و در حال اجرا است.</string>
   <string name="StatusActivity.VpnPromptCancelledTitle">VPN Psiphon نمی‌تواند شروع شود</string>
@@ -67,12 +64,6 @@
   <string name="upstream_proxy_error_alert_title">خطای پراکسی</string>
   <!--"Upstream proxy error" alert dialog message-->
   <string name="upstream_proxy_error_alert_message">شما Psiphon را برای استفاده از پراکسی بالادست پیکربندی کرده‌اید. اما به نظر می‌رسد ما نمی‌توانیم از طریق آن پراکسی به سرور Psiphon متصل شویم.\n\nلطفاً تنظیمات را اصلاح کرده و دوباره امتحان کنید.\n\nاطلاعات فنی را در گزارش‌ها ببینید.</string>
-  <!--Notification title for the 'Psiphon crash detected' notification-->
-  <string name="psiphon_native_crash_notification_title">Psiphon کرش کرده است</string>
-  <!--Notification short message for the 'Psiphon crash detected' notification-->
-  <string name="psiphon_native_crash_notification_msg">لطفاً برای ما بازخورد ارسال کنید.</string>
-  <!--Notification longer message for the 'Psiphon crash detected' notification-->
-  <string name="psiphon_native_crash_notification_msg_long">لطفاً روی این اعلان کلیک کنید تا برای ما بازخورد ارسال کنید. این به ما کمک می‌کند مشکل را درک کنیم تا بتوانیم سریع‌تر آن را رفع کنیم.</string>
   <!--Data collection disclosure prompt button text-->
   <string name="vpn_data_collection_disclosure_accept_btn_text">می‌پذیرم</string>
   <!--Data collection disclosure prompt title-->

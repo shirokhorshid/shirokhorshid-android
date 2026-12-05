@@ -179,24 +179,6 @@
             </intent-filter>
         </activity-alias>
         <activity
-            android:name=".FeedbackActivity"
-            android:parentActivityName=".MainActivity"
-            android:exported="true"
-            android:label="@string/app_name">
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value=".MainActivity" />
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <!-- Accepts URIs that begin with "psiphon://feedback” -->
-                <data
-                    android:scheme="shirokhorshid"
-                    android:host="feedback" />
-            </intent-filter>
-        </activity>
-        <activity
             android:name=".psiphonlibrary.MoreOptionsPreferenceActivity"
             android:parentActivityName=".MainActivity"
             android:label="@string/app_name">

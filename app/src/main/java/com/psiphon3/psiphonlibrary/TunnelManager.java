@@ -1504,7 +1504,7 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
 
     /**
      * Create a tunnel-core config suitable for different tasks (i.e., the main Psiphon app
-     * tunnel, the UpgradeChecker temp tunnel and the FeedbackWorker upload operation).
+     * tunnel and the UpgradeChecker temp tunnel).
      *
      * @param context
      * @param tunnelConfig     Config values to be set in the tunnel core config.
@@ -1892,10 +1892,6 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
             json.put("EmitDiagnosticNotices", true);
 
             json.put("EmitDiagnosticNetworkParameters", true);
-
-            json.put("FeedbackUploadURLs", new JSONArray(EmbeddedValues.FEEDBACK_DIAGNOSTIC_INFO_UPLOAD_URLS_JSON));
-            json.put("FeedbackEncryptionPublicKey", EmbeddedValues.FEEDBACK_ENCRYPTION_PUBLIC_KEY);
-            json.put("EnableFeedbackUpload", true);
 
             json.put("AdditionalParameters", EmbeddedValues.ADDITIONAL_PARAMETERS);
 

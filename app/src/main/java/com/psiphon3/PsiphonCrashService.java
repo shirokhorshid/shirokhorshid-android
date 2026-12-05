@@ -19,16 +19,11 @@
 
 package com.psiphon3;
 
-import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
-import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationManagerCompat;
 
 import com.psiphon3.log.MyLog;
 import com.psiphon3.psiphonlibrary.EmbeddedValues;
@@ -50,54 +45,20 @@ public class PsiphonCrashService extends NDCrashService {
     public void onCreate() {
         super.onCreate();
 
+        // The "app crashed" notification (which opened the removed feedback form) is gone;
+        // drop its channel so it no longer shows in the app's notification settings.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel notificationChannel = new NotificationChannel(
-                    NOTIFICATION_NATIVE_CRASH_CHANNEL_ID, getText(R.string.psiphon_native_crash_notification_channel_name),
-                    NotificationManager.IMPORTANCE_HIGH);
-            NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-
-            notificationManager.createNotificationChannel(notificationChannel);
+            NotificationManager notificationManager =
+                    (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (notificationManager != null) {
+                notificationManager.deleteNotificationChannel(NOTIFICATION_NATIVE_CRASH_CHANNEL_ID);
+            }
         }
-
-        // Also check if an older crash report file exists when starting the service.
-        checkNotify();
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         return super.onStartCommand(intent, flags, startId);
-    }
-
-
-    // Shows 'Psiphon crashed' notification if crash report file exists;
-    // clicking the notification should open the feedback activity.
-    private void checkNotify() {
-        File tmpReportFile = new File(getTempCrashReportPath(this));
-        if (tmpReportFile.exists()) {
-            Intent intent = new Intent(this, FeedbackActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            PendingIntent pendingIntent = PendingIntent.getActivity(
-                    this,
-                    0,
-                    intent,
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ?
-                            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE :
-                            PendingIntent.FLAG_UPDATE_CURRENT);
-
-            Notification notification = new NotificationCompat.Builder(this, NOTIFICATION_NATIVE_CRASH_CHANNEL_ID)
-                    .setSmallIcon(R.drawable.ic_psiphon_alert_notification)
-                    .setGroup(getString(R.string.alert_notification_group))
-                    .setContentTitle(getString(R.string.psiphon_native_crash_notification_title))
-                    .setContentText(getString(R.string.psiphon_native_crash_notification_msg))
-                    .setStyle(new NotificationCompat.BigTextStyle().bigText(getString(R.string.psiphon_native_crash_notification_msg_long)))
-                    .setPriority(NotificationCompat.PRIORITY_MAX)
-                    .setContentIntent(pendingIntent)
-                    .setAutoCancel(true)
-                    .build();
-            NotificationManagerCompat notificationManager = NotificationManagerCompat.from(this);
-
-            notificationManager.notify(R.id.notification_id_native_crash_report_available, notification);
-        }
     }
 
     public static String getStdRedirectPath(Context context) {
@@ -106,10 +67,6 @@ public class PsiphonCrashService extends NDCrashService {
 
     public static String getTempCrashReportPath(Context context) {
         return context.getFilesDir().getAbsolutePath() + "/crashreport.tmp";
-    }
-
-    public static String getFinalCrashReportPath(Context context) {
-        return context.getFilesDir().getAbsolutePath() + "/crash.txt";
     }
 
     @Override
@@ -147,7 +104,5 @@ public class PsiphonCrashService extends NDCrashService {
             } catch (IOException ignored) {
             }
         }
-        // Show the 'Psiphon crashed' notification if final crash report has been created successfully.
-        checkNotify();
     }
 }

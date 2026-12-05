@@ -13,8 +13,6 @@
   <string name="psiphon_service_notification_channel_name">تغییرات وضعیت Psiphon</string>
   <string name="psiphon_upgrade_notification_channel_name">ارتقاع Psiphon</string>
   <string name="psiphon_server_alert_notification_channel_name">هشدارهای سرور Psiphon</string>
-  <!--Name of the notification channel for 'Psiphon crashed' notifications, note that 'Crashes' is a plural noun.-->
-  <string name="psiphon_native_crash_notification_channel_name">کرش‌های Psiphon</string>
   <string name="vpn_service_running">سرویس VPN در حال اجرا است</string>
   <string name="vpn_service_revoked">سرویس VPN لغو شد</string>
   <string name="current_network_type">شبکه فعلی: %s</string>
@@ -88,7 +86,6 @@
   <string name="region_name_co">کلمبیا</string>
   <string name="region_name_my">مالزیا</string>
   <string name="about">درباره Psiphon</string>
-  <string name="feedback">ملاحظات</string>
   <string name="disableTimeoutsPreferenceSummary">غیرفعال‌سازی مهلت زمانی برای شبکه‌های کم‌سرعت</string>
   <string name="region_selector">انتخاب منطقه سرور</string>
   <string name="network_proxy_connect_invalid_values">تنظیمات پراکسی HTTP نامعتبر است</string>

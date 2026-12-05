@@ -13,8 +13,6 @@
   <string name="psiphon_service_notification_channel_name">تغییرات وضعیت سایفون</string>
   <string name="psiphon_upgrade_notification_channel_name">به روز رسانی سایفون</string>
   <string name="psiphon_server_alert_notification_channel_name">هشدارهای سرور سایفون</string>
-  <!--Name of the notification channel for 'Psiphon crashed' notifications, note that 'Crashes' is a plural noun.-->
-  <string name="psiphon_native_crash_notification_channel_name">خرابی‌های شیر و خورشید</string>
   <string name="vpn_service_running">سرویس وی پی ان فعال است</string>
   <string name="vpn_service_revoked">سرویس وی پی ان لغو شد</string>
   <string name="current_network_type">شبکه کنونی: %s</string>
@@ -88,7 +86,6 @@
   <string name="region_name_co">کلمبیا</string>
   <string name="region_name_my">مالزی</string>
   <string name="about">درباره شیر و خورشید</string>
-  <string name="feedback">بازخوردها</string>
   <string name="disableTimeoutsPreferenceSummary">غیر فعال کردن وقفه برای شبکه‌های کم سرعت</string>
   <string name="region_selector">منطقه سرور را انتخاب کنید</string>
   <string name="network_proxy_connect_invalid_values">تنظمیات http پراکسی نا معتبر است. </string>
