@@ -21,6 +21,8 @@ package com.psiphon3;
 
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
@@ -45,6 +47,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.widget.ViewFlipper;
 
 import androidx.annotation.NonNull;
@@ -55,6 +58,7 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.psiphon3.psiphonlibrary.EmbeddedValues;
+import com.psiphon3.psiphonlibrary.ExitIpLookup;
 import com.psiphon3.psiphonlibrary.LocalizedActivities;
 import com.psiphon3.psiphonlibrary.ServerHistoryStore;
 import com.psiphon3.psiphonlibrary.ServerUi;
@@ -73,8 +77,11 @@ import java.util.Timer;
 import java.util.TimerTask;
 
 import io.reactivex.Flowable;
+import io.reactivex.Single;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.disposables.CompositeDisposable;
+import io.reactivex.disposables.Disposable;
+import io.reactivex.schedulers.Schedulers;
 
 public class HomeTabFragment extends Fragment {
     private MainActivityViewModel viewModel;
@@ -101,6 +108,20 @@ public class HomeTabFragment extends Fragment {
     private ServerHistoryStore.Entry avoidUndoSnapshot;
     // Tray keeps listeners in a WeakHashMap: hold a strong reference.
     private final OnTrayPreferenceChangeListener serverStoreListener = items -> updateServerCard();
+
+    // Exit IP on the card: looked up only when tapped, kept in memory for the current server.
+    private enum ExitIpState { IDLE, CHECKING, SHOWN, FAILED }
+    private View exitIpRow;
+    private TextView exitIpValue;
+    private ExitIpState exitIpState = ExitIpState.IDLE;
+    @Nullable
+    private String exitIp;
+    // The server code the exit IP state belongs to; a different server resets it.
+    @Nullable
+    private String exitIpCode;
+    @Nullable
+    private Disposable exitIpLookup;
+    private int tunnelHttpProxyPort = 0;
 
     // LAN proxy info views
     private LinearLayout lanProxyInfoSection;
@@ -141,6 +162,9 @@ public class HomeTabFragment extends Fragment {
         serverMeta = view.findViewById(R.id.homeServerMeta);
         serverButton1 = view.findViewById(R.id.homeServerButton1);
         serverButton2 = view.findViewById(R.id.homeServerButton2);
+        exitIpRow = view.findViewById(R.id.homeExitIpRow);
+        exitIpValue = view.findViewById(R.id.homeExitIpValue);
+        exitIpRow.setOnClickListener(v -> onExitIpTapped());
         serverStore = new ServerHistoryStore(requireContext());
 
         // LAN proxy info views
@@ -181,6 +205,7 @@ public class HomeTabFragment extends Fragment {
                 .doOnNext(this::updateStatusUI)
                 .doOnNext(tunnelState -> {
                     tunnelConnected = tunnelState.isRunning() && tunnelState.connectionData().isConnected();
+                    tunnelHttpProxyPort = tunnelConnected ? tunnelState.connectionData().httpPort() : 0;
                     updateServerCard();
                 })
                 // Check for URLs to be opened in the embedded web view.
@@ -216,6 +241,7 @@ public class HomeTabFragment extends Fragment {
     public void onDestroy() {
         super.onDestroy();
         compositeDisposable.dispose();
+        resetExitIp(null);
         stopPulseAnimation();
         if (sponsorHomePage != null) {
             sponsorHomePage.stop();
@@ -230,8 +256,13 @@ public class HomeTabFragment extends Fragment {
         if (current == null) {
             serverCard.setVisibility(View.GONE);
             avoidUndoSnapshot = null;
+            resetExitIp(null);
             return;
         }
+        if (!current.code.equals(exitIpCode)) {
+            resetExitIp(current.code);
+        }
+        bindExitIp();
         Context context = requireContext();
         ServerHistoryStore.Entry entry = serverStore.get(current.code);
         ServerHistoryStore.State state = entry != null ? entry.state : ServerHistoryStore.State.NONE;
@@ -303,6 +334,94 @@ public class HomeTabFragment extends Fragment {
                 updateServerCard();
             });
         }
+    }
+
+    /** Forgets the exit IP (and cancels a lookup), e.g. when the server changes. */
+    private void resetExitIp(@Nullable String code) {
+        if (exitIpLookup != null) {
+            exitIpLookup.dispose();
+            exitIpLookup = null;
+        }
+        exitIpState = ExitIpState.IDLE;
+        exitIp = null;
+        exitIpCode = code;
+    }
+
+    private void bindExitIp() {
+        if (exitIpValue == null) {
+            return;
+        }
+        Context context = exitIpValue.getContext();
+        int color;
+        switch (exitIpState) {
+            case CHECKING:
+                exitIpValue.setText(R.string.home_exit_ip_checking);
+                color = R.color.servers_text2;
+                break;
+            case SHOWN:
+                exitIpValue.setText(ServerUi.ltr(exitIp));
+                color = R.color.servers_text;
+                break;
+            case FAILED:
+                exitIpValue.setText(R.string.home_exit_ip_failed);
+                color = R.color.servers_warn;
+                break;
+            default:
+                exitIpValue.setText(R.string.home_exit_ip_check);
+                color = R.color.servers_accent;
+                break;
+        }
+        exitIpValue.setTextColor(ContextCompat.getColor(context, color));
+        exitIpValue.setTypeface(exitIpState == ExitIpState.SHOWN
+                ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.DEFAULT);
+        exitIpRow.setEnabled(exitIpState != ExitIpState.CHECKING);
+        exitIpRow.setContentDescription(getString(R.string.home_exit_ip_label) + ", "
+                + exitIpValue.getText());
+    }
+
+    private void onExitIpTapped() {
+        Context context = getContext();
+        if (context == null || exitIpCode == null) {
+            return;
+        }
+        if (exitIpState == ExitIpState.SHOWN && exitIp != null) {
+            ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard != null) {
+                clipboard.setPrimaryClip(ClipData.newPlainText(
+                        getString(R.string.home_exit_ip_label), exitIp));
+                // Android 13+ shows its own confirmation.
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    Toast.makeText(context, R.string.home_exit_ip_copied, Toast.LENGTH_SHORT).show();
+                }
+            }
+            return;
+        }
+        if (exitIpState == ExitIpState.CHECKING) {
+            return;
+        }
+        int port = tunnelHttpProxyPort;
+        AppPreferences prefs = new AppPreferences(context);
+        boolean sharing = prefs.getBoolean(getString(R.string.shareProxyOnNetworkPreference), false);
+        String user = sharing ? prefs.getString(getString(R.string.shareProxyOnNetworkUsernamePreference), "").trim() : null;
+        String password = sharing ? prefs.getString(getString(R.string.shareProxyOnNetworkPasswordPreference), "") : null;
+        String code = exitIpCode;
+        exitIpState = ExitIpState.CHECKING;
+        bindExitIp();
+        exitIpLookup = Single.fromCallable(() -> ExitIpLookup.lookup(port, user, password))
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(ip -> {
+                    if (code.equals(exitIpCode)) {
+                        exitIp = ip;
+                        exitIpState = ExitIpState.SHOWN;
+                        bindExitIp();
+                    }
+                }, e -> {
+                    if (code.equals(exitIpCode)) {
+                        exitIpState = ExitIpState.FAILED;
+                        bindExitIp();
+                    }
+                });
     }
 
     /** Primary: filled accent pill. Otherwise: outlined pill. */

@@ -71,6 +71,40 @@
                 android:textSize="12.5sp"
                 app:drawableTint="@color/servers_text2" />
         </LinearLayout>
+
+        <!-- Exit IP: looked up through the tunnel only when tapped, never stored. -->
+        <LinearLayout
+            android:id="@+id/homeExitIpRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="end"
+            android:minHeight="44dp"
+            android:orientation="vertical"
+            android:paddingStart="8dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/home_exit_ip_label"
+                android:textColor="@color/servers_text2"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/homeExitIpValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="middle"
+                android:maxWidth="170dp"
+                android:singleLine="true"
+                android:textSize="13sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout

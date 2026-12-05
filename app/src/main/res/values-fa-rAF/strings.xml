@@ -223,6 +223,11 @@
   <string name="servers_drag_handle_desc">برای جابه‌جایی بکشید</string>
   <string name="servers_just_now">همین حالا</string>
   <string name="home_server_card_title">این سرور</string>
+  <string name="home_exit_ip_label">IP خروجی</string>
+  <string name="home_exit_ip_check">برای بررسی بزنید</string>
+  <string name="home_exit_ip_checking">در حال بررسی…</string>
+  <string name="home_exit_ip_failed">برای تلاش دوباره بزنید</string>
+  <string name="home_exit_ip_copied">IP خروجی کپی شد</string>
   <string name="home_server_pin">سنجاق</string>
   <string name="home_server_pinned">سنجاق‌شده</string>
   <string name="home_server_avoid">کنار بگذار</string>

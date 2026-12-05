@@ -288,6 +288,11 @@
     <string name="servers_drag_handle_desc">Drag to reorder</string>
     <string name="servers_just_now">just now</string>
     <string name="home_server_card_title">This server</string>
+    <string name="home_exit_ip_label">Exit IP</string>
+    <string name="home_exit_ip_check">Tap to check</string>
+    <string name="home_exit_ip_checking">Checking…</string>
+    <string name="home_exit_ip_failed">Tap to retry</string>
+    <string name="home_exit_ip_copied">Exit IP copied</string>
     <string name="home_server_pin">Pin</string>
     <string name="home_server_pinned">Pinned</string>
     <string name="home_server_avoid">Avoid</string>
