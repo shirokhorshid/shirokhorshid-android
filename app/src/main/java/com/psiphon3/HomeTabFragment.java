@@ -57,7 +57,6 @@ import androidx.core.widget.TextViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
-import com.psiphon3.psiphonlibrary.EmbeddedValues;
 import com.psiphon3.psiphonlibrary.ExitIpLookup;
 import com.psiphon3.psiphonlibrary.LocalizedActivities;
 import com.psiphon3.psiphonlibrary.ServerHistoryStore;
@@ -140,9 +139,6 @@ public class HomeTabFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         mainView = view;
-
-        ((TextView) view.findViewById(R.id.versionline))
-                .setText(requireContext().getString(R.string.client_version, EmbeddedValues.CLIENT_VERSION));
 
         sponsorViewFlipper = view.findViewById(R.id.sponsorViewFlipper);
         sponsorViewFlipper.setInAnimation(AnimationUtils.loadAnimation(requireContext(), android.R.anim.slide_in_left));

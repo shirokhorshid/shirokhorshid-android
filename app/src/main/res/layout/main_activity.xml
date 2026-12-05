@@ -64,6 +64,24 @@
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <!-- Client version, kept quiet: shown as "v453" before the menu icons. -->
+                <TextView
+                    android:id="@+id/toolbarVersion"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginEnd="4dp"
+                    android:alpha="0.45"
+                    android:singleLine="true"
+                    android:textColor="@android:color/white"
+                    android:textDirection="ltr"
+                    android:textSize="12sp" />
+
             </LinearLayout>
         </androidx.appcompat.widget.Toolbar>
 

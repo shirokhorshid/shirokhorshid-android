@@ -210,6 +210,10 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayShowTitleEnabled(false);
         }
+        TextView toolbarVersion = findViewById(R.id.toolbarVersion);
+        toolbarVersion.setText("v" + EmbeddedValues.CLIENT_VERSION);
+        toolbarVersion.setContentDescription(
+                getString(R.string.client_version, EmbeddedValues.CLIENT_VERSION));
 
         toggleButton = findViewById(R.id.toggleButton);
         connectionProgressBar = findViewById(R.id.connectionProgressBar);
