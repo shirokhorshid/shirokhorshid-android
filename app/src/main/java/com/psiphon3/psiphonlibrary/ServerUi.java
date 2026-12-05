@@ -20,8 +20,13 @@ import androidx.core.text.TextDirectionHeuristicsCompat;
 
 import com.psiphon3.R;
 
+import net.grandcentrix.tray.AppPreferences;
+
 import java.text.NumberFormat;
 import java.util.Calendar;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /** Formatting shared by the Servers screen and the home "This server" card. */
 public final class ServerUi {
@@ -39,6 +44,47 @@ public final class ServerUi {
     /** "K7MQ2X" -> "K7MQ-2X", always left-to-right. */
     public static String code(String code) {
         return ltr(ServerHistoryStore.displayCode(code));
+    }
+
+    /**
+     * The protocols the user's "Connection protocol" setting allows, or null when it
+     * doesn't limit them (Auto, or an empty custom list, which the tunnel treats as Auto).
+     */
+    @Nullable
+    public static Set<String> allowedProtocols(Context context) {
+        AppPreferences prefs = new AppPreferences(context);
+        String selection = prefs.getString(
+                context.getString(R.string.protocolSelectionPreference), "auto");
+        List<String> custom = CustomTunnelProtocols.parse(prefs.getString(
+                context.getString(R.string.customTunnelProtocolsPreference), ""));
+        // Only the values TunnelManager turns into LimitTunnelProtocols count as a limit;
+        // anything else (Auto, an empty custom list, an unknown or stale value) is no limit.
+        boolean limited = "direct".equals(selection) || "cdn_fronting".equals(selection)
+                || "conduit".equals(selection)
+                || (CustomTunnelProtocols.SELECTION_CUSTOM.equals(selection) && !custom.isEmpty());
+        if (!limited) {
+            return null;
+        }
+        return new HashSet<>(CustomTunnelProtocols.protocolsFor(selection, custom));
+    }
+
+    /**
+     * True when we know which protocols the server supports and none of them is allowed,
+     * so the tunnel won't try this server at all. This errs towards "allowed": a server can
+     * still go untried for other reasons (an upstream proxy rules out QUIC, port limits),
+     * but it is never marked excluded when the tunnel would try it.
+     */
+    public static boolean isExcludedByProtocols(ServerHistoryStore.Entry e,
+                                                @Nullable Set<String> allowed) {
+        if (allowed == null || e.supportedProtocols == null) {
+            return false;
+        }
+        for (String p : e.supportedProtocols) {
+            if (allowed.contains(p)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Localized digits. */

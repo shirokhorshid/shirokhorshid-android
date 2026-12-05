@@ -233,6 +233,9 @@
   <string name="servers_section_recent_hint">برای گزینه‌ها روی سرور بزنید</string>
   <string name="servers_section_avoided">کنارگذاشته · آخر امتحان می‌شوند</string>
   <string name="servers_unavailable">در دسترس نیست</string>
+  <string name="servers_excluded">خارج از پروتکل‌های شما</string>
+  <string name="servers_excluded_hint">سرورهای با برچسب «خارج از پروتکل‌های شما» از هیچ‌کدام از پروتکل‌هایی که روشن کرده‌اید پشتیبانی نمی‌کنند، پس امتحان نمی‌شوند. برای تغییر، به %1$s › %2$s بروید.</string>
+  <string name="servers_sheet_excluded">این سرور از هیچ‌کدام از پروتکل‌هایی که روشن کرده‌اید پشتیبانی نمی‌کند، پس امتحان نمی‌شود. برای تغییر، به %1$s › %2$s بروید.</string>
   <string name="servers_region_hint">منطقه روی «%1$s» تنظیم شده؛ سرورهای سنجاق‌شده در مناطق دیگر رد می‌شوند.</string>
   <string name="servers_empty_title">هنوز سروری نیست</string>
   <string name="servers_empty_body">سرورهایی که به آن‌ها وصل می‌شوید اینجا نشان داده می‌شوند. آن‌هایی را که خوب کار می‌کنند سنجاق کنید تا دفعهٔ بعد اول امتحان شوند.</string>

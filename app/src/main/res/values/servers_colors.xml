@@ -12,6 +12,7 @@
     <color name="servers_danger">#EF8A80</color>
     <color name="servers_warn">#E6C07B</color>
     <color name="servers_warn_stroke">#6B5A36</color>
+    <color name="servers_muted_stroke">#5A5A5A</color>
     <color name="servers_hint_bg">#2A2516</color>
     <color name="servers_hint_text">#E9D7AD</color>
     <color name="servers_sheet_bg">#424242</color>

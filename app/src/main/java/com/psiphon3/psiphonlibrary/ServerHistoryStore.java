@@ -41,7 +41,8 @@ import java.util.regex.Pattern;
  * {@link #LOCK} only serializes writers within one process, so to limit lost updates between
  * the two processes every server has two keys, each owned mostly by one side:
  * <ul>
- *   <li>{@code u.<code>} usage: region, protocol, lastUsed, unavailable. Written by the
+ *   <li>{@code u.<code>} usage: region, protocol, lastUsed, unavailable, and the protocols
+ *   the server supports (only protocol names). Written by the
  *   tunnel service, which also trims old recent entries. The UI only touches it on explicit
  *   user actions: Remove and Clear history delete it, and Undo of a Remove puts the snapshot
  *   back only if the service hasn't written a live value in the meantime. May be absent for
@@ -73,7 +74,7 @@ public class ServerHistoryStore {
     // Crockford base32, 6 characters.
     private static final Pattern CODE_PATTERN = Pattern.compile("^[0-9A-HJKMNP-TV-Z]{6}$");
     private static final Pattern REGION_PATTERN = Pattern.compile("^[A-Z]{2}$");
-    private static final Pattern PROTOCOL_PATTERN = Pattern.compile("^[A-Za-z0-9_.+-]{1,48}$");
+    private static final Pattern PROTOCOL_PATTERN = Pattern.compile("^[A-Za-z0-9_.+-]{1,64}$");
 
     private static final Object LOCK = new Object();
 
@@ -88,6 +89,9 @@ public class ServerHistoryStore {
         public String protocol = "";
         public long lastUsed = 0;
         public boolean unavailable = false;
+        /** Tunnel protocols the server supports; null when not known yet. */
+        @Nullable
+        public List<String> supportedProtocols = null;
         public State state = State.NONE;
         public int pinOrder = 0;
         public long stateChangedAt = 0;
@@ -103,6 +107,7 @@ public class ServerHistoryStore {
             e.protocol = protocol;
             e.lastUsed = lastUsed;
             e.unavailable = unavailable;
+            e.supportedProtocols = supportedProtocols == null ? null : new ArrayList<>(supportedProtocols);
             e.state = state;
             e.pinOrder = pinOrder;
             e.stateChangedAt = stateChangedAt;
@@ -232,6 +237,7 @@ public class ServerHistoryStore {
                     e.protocol = o.optString("p", "");
                     e.lastUsed = o.optLong("t", 0);
                     e.unavailable = o.optBoolean("x", false);
+                    e.supportedProtocols = readProtocols(o.optJSONArray("sp"));
                 } else {
                     String s = o.optString("s", "");
                     e.state = "P".equals(s) ? State.PINNED : "A".equals(s) ? State.AVOIDED : State.NONE;
@@ -388,7 +394,7 @@ public class ServerHistoryStore {
             // The service may have written usage since the snapshot (e.g. we reconnected to
             // this server): a live value is newer, keep it.
             if (e.hasUsage && TextUtils.isEmpty(prefs.getString(PREFIX_USAGE + e.code, null))) {
-                writeUsage(e.code, e.region, e.protocol, e.lastUsed, e.unavailable);
+                writeUsage(e.code, e.region, e.protocol, e.lastUsed, e.unavailable, e.supportedProtocols);
             }
             if (e.state == State.NONE) {
                 prefs.remove(PREFIX_STATE + e.code);
@@ -417,7 +423,8 @@ public class ServerHistoryStore {
         }
     }
 
-    private void writeUsage(String code, String region, String protocol, long lastUsed, boolean unavailable) {
+    private void writeUsage(String code, String region, String protocol, long lastUsed,
+                            boolean unavailable, @Nullable List<String> supportedProtocols) {
         try {
             JSONObject o = new JSONObject();
             o.put("r", region == null ? "" : region);
@@ -425,6 +432,9 @@ public class ServerHistoryStore {
             o.put("t", lastUsed);
             if (unavailable) {
                 o.put("x", true);
+            }
+            if (supportedProtocols != null) {
+                o.put("sp", new JSONArray(supportedProtocols));
             }
             prefs.put(PREFIX_USAGE + code, o.toString());
         } catch (JSONException ignored) {
@@ -495,18 +505,20 @@ public class ServerHistoryStore {
 
     /**
      * Handles a "ConnectedServerHash" notice payload:
-     * {"hash":"K7MQ2X","region":"DE","protocol":"OSSH"}.
+     * {"hash":"K7MQ2X","region":"DE","protocol":"OSSH","supportedProtocols":["OSSH",...]}.
      * Records the server and publishes it as the current server.
      */
     public void onConnectedServerHash(String jsonData) {
         String code;
         String region;
         String protocol;
+        List<String> supported;
         try {
             JSONObject o = new JSONObject(jsonData);
             code = o.optString("hash", "");
             region = o.optString("region", "");
             protocol = o.optString("protocol", "");
+            supported = readProtocols(o.optJSONArray("supportedProtocols"));
         } catch (JSONException e) {
             return;
         }
@@ -527,8 +539,13 @@ public class ServerHistoryStore {
                 return;
             }
             long now = System.currentTimeMillis();
+            if (supported == null) {
+                // An older tunnel-core that doesn't report it: keep what we knew.
+                Entry known = loadAll().get(code);
+                supported = known == null ? null : known.supportedProtocols;
+            }
             // We are connected to it, so it is available.
-            writeUsage(code, region, protocol, now, false);
+            writeUsage(code, region, protocol, now, false, supported);
 
             Current current = getCurrent();
             boolean wroteCurrent = false;
@@ -585,7 +602,7 @@ public class ServerHistoryStore {
                 }
                 boolean unavailable = !found.contains(code);
                 if (e.unavailable != unavailable) {
-                    writeUsage(code, e.region, e.protocol, e.lastUsed, unavailable);
+                    writeUsage(code, e.region, e.protocol, e.lastUsed, unavailable, e.supportedProtocols);
                 }
             }
         }
@@ -599,13 +616,30 @@ public class ServerHistoryStore {
                 // We were using it until now, so "last used" is now, not the connect time.
                 Entry e = loadAll().get(current.code);
                 if (e != null && e.hasUsage) {
-                    writeUsage(e.code, e.region, e.protocol, System.currentTimeMillis(), e.unavailable);
+                    writeUsage(e.code, e.region, e.protocol, System.currentTimeMillis(), e.unavailable,
+                            e.supportedProtocols);
                 }
             }
             if (prefs.getString(KEY_CURRENT, null) != null) {
                 prefs.remove(KEY_CURRENT);
             }
         }
+    }
+
+    /** Reads a protocol name list, dropping anything that doesn't look like one. */
+    @Nullable
+    private static List<String> readProtocols(@Nullable JSONArray array) {
+        if (array == null) {
+            return null;
+        }
+        List<String> result = new ArrayList<>();
+        for (int i = 0; i < array.length() && result.size() < 64; i++) {
+            String p = array.optString(i, "");
+            if (PROTOCOL_PATTERN.matcher(p).matches() && !result.contains(p)) {
+                result.add(p);
+            }
+        }
+        return result;
     }
 
     private static void addAll(Set<String> set, JSONArray array) {

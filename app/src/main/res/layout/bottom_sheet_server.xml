@@ -62,6 +62,25 @@
         </LinearLayout>
     </LinearLayout>
 
+    <!-- Shown when the user's protocol setting rules this server out. -->
+    <TextView
+        android:id="@+id/sheetExcluded"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_server_hint"
+        android:gravity="start"
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp"
+        android:textAlignment="viewStart"
+        android:textColor="@color/servers_hint_text"
+        android:textSize="12.5sp"
+        android:visibility="gone" />
+
     <include
         android:id="@+id/sheetOptionPin"
         layout="@layout/item_server_sheet_option" />

@@ -258,6 +258,9 @@
     <string name="servers_section_recent_hint">Tap a server for options</string>
     <string name="servers_section_avoided">Avoided · tried last</string>
     <string name="servers_unavailable">Unavailable</string>
+    <string name="servers_excluded">Not in your protocols</string>
+    <string name="servers_excluded_hint">Servers marked “Not in your protocols” don’t support any protocol you’ve turned on, so they won’t be tried. To change this, go to %1$s › %2$s.</string>
+    <string name="servers_sheet_excluded">This server doesn’t support any protocol you’ve turned on, so it won’t be tried. To change this, go to %1$s › %2$s.</string>
     <string name="servers_region_hint">Region is set to “%1$s”; pinned servers in other regions are skipped.</string>
     <string name="servers_empty_title">No servers yet</string>
     <string name="servers_empty_body">Servers you connect to will show up here. Pin the ones that work well and they\'ll be tried first next time.</string>

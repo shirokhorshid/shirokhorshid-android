@@ -38,6 +38,7 @@ import net.grandcentrix.tray.core.OnTrayPreferenceChangeListener;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Servers screen: pinned (tried first, drag to reorder), recent, and avoided (tried last)
@@ -48,6 +49,9 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
 
     private ServerHistoryStore store;
     private ServersAdapter adapter;
+    /** The user's protocol limit, read on each reload; null means no limit. */
+    @Nullable
+    private Set<String> allowedProtocols;
     private ItemTouchHelper itemTouchHelper;
     private View content;
     private View emptyView;
@@ -175,7 +179,13 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
             invalidateOptionsMenu();
         }
 
+        allowedProtocols = ServerUi.allowedProtocols(this);
         List<Item> items = new ArrayList<>();
+        if (anyExcluded(all.values())) {
+            items.add(Item.hint(getString(R.string.servers_excluded_hint,
+                    getString(R.string.moreOptions),
+                    getString(R.string.protocolSelectionPreferenceTitle))));
+        }
         if (!pinned.isEmpty()) {
             items.add(Item.section(getString(R.string.servers_section_pinned),
                     getString(R.string.servers_section_pinned_hint), false));
@@ -202,6 +212,15 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
             }
         }
         adapter.setItems(items);
+    }
+
+    private boolean anyExcluded(Iterable<Entry> entries) {
+        for (Entry e : entries) {
+            if (ServerUi.isExcludedByProtocols(e, allowedProtocols)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Shown when a region is selected and some pinned servers are in other regions. */
@@ -298,6 +317,13 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
         String time = ServerUi.relativeTime(this, e.lastUsed);
         ((TextView) v.findViewById(R.id.sheetMeta)).setText(TextUtils.isEmpty(time) ? meta
                 : getString(R.string.servers_sheet_meta, meta, time));
+        TextView excludedNote = v.findViewById(R.id.sheetExcluded);
+        if (ServerUi.isExcludedByProtocols(e, allowedProtocols)) {
+            excludedNote.setText(getString(R.string.servers_sheet_excluded,
+                    getString(R.string.moreOptions),
+                    getString(R.string.protocolSelectionPreferenceTitle)));
+            excludedNote.setVisibility(View.VISIBLE);
+        }
 
         bindOption(v.findViewById(R.id.sheetOptionPin), R.drawable.ic_server_pin,
                 R.string.servers_sheet_pin, R.string.servers_sheet_pin_sub, e.state == State.PINNED,
@@ -508,7 +534,8 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
         final TextView rank;
         final ImageView flag;
         final TextView code;
-        final TextView unavailable;
+        /** Status chip: "Unavailable" or "Not in your protocols". */
+        final TextView status;
         final TextView time;
         final TextView meta;
         final ImageView pin;
@@ -521,7 +548,7 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
             rank = v.findViewById(R.id.serverRank);
             flag = v.findViewById(R.id.serverFlag);
             code = v.findViewById(R.id.serverCode);
-            unavailable = v.findViewById(R.id.serverUnavailable);
+            status = v.findViewById(R.id.serverUnavailable);
             time = v.findViewById(R.id.serverTime);
             meta = v.findViewById(R.id.serverMeta);
             pin = v.findViewById(R.id.serverPinButton);
@@ -570,11 +597,30 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
 
             flag.setImageResource(ServerUi.flag(e.region));
             code.setText(ServerUi.code(e.code));
+            // One status chip: Unavailable (pinned but gone) wins over Excluded.
             boolean showUnavailable = isPinned && e.unavailable;
-            unavailable.setVisibility(showUnavailable ? View.VISIBLE : View.GONE);
-            float alpha = isAvoided ? 0.5f : showUnavailable ? 0.45f : 1f;
+            boolean showExcluded = !showUnavailable
+                    && ServerUi.isExcludedByProtocols(e, allowedProtocols);
+            if (showUnavailable) {
+                status.setText(R.string.servers_unavailable);
+                status.setTextColor(ContextCompat.getColor(c, R.color.servers_warn));
+                status.setBackgroundResource(R.drawable.bg_server_chip);
+                status.setVisibility(View.VISIBLE);
+            } else if (showExcluded) {
+                status.setText(R.string.servers_excluded);
+                status.setTextColor(ContextCompat.getColor(c, R.color.servers_text2));
+                status.setBackgroundResource(R.drawable.bg_server_chip_muted);
+                status.setVisibility(View.VISIBLE);
+            } else {
+                status.setVisibility(View.GONE);
+            }
+            float alpha = showUnavailable || showExcluded ? 0.45f : isAvoided ? 0.5f : 1f;
             flag.setAlpha(alpha);
             code.setAlpha(alpha);
+            // Excluded rows dim fully: the tunnel won't try them at all.
+            float textAlpha = showExcluded ? 0.6f : 1f;
+            time.setAlpha(textAlpha);
+            meta.setAlpha(textAlpha);
 
             time.setText(ServerUi.relativeTime(c, e.lastUsed));
             meta.setText(ServerUi.regionAndProtocol(c, e.region, e.protocol, !isAvoided));
