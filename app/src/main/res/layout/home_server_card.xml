@@ -192,6 +192,9 @@
 
         <TextView
             style="@style/HomeCardRowLabel"
+            android:gravity="start"
+            android:textAlignment="viewStart"
+            android:textDirection="locale"
             android:text="@string/home_exit_ip_label" />
 
         <TextView
