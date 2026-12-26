@@ -57,10 +57,10 @@ import androidx.core.content.PermissionChecker;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentPagerAdapter;
+import androidx.fragment.app.FragmentActivity;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.viewpager.widget.ViewPager;
+import androidx.viewpager2.adapter.FragmentStateAdapter;
+import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.psiphon3.VpnRulesHelper;
@@ -99,7 +99,7 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
     private MainActivityViewModel viewModel;
     private Toast invalidProxySettingsToast;
     private AppPreferences multiProcessPreferences;
-    private ViewPager viewPager;
+    private ViewPager2 viewPager;
     // Bottom bar items, in pager order. Tags match selectTabByTag().
     private static final String[] TAB_TAGS = {"home", "statistics", "settings", "logs"};
     private View[] navItems;
@@ -236,19 +236,19 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
                 findViewById(R.id.nav_stats),
                 findViewById(R.id.nav_options),
                 findViewById(R.id.nav_logs)};
-        PageAdapter pageAdapter = new PageAdapter(getSupportFragmentManager(), navItems.length);
-
+        // ViewPager2 mirrors swipes in RTL while tab IDs and saved positions stay logical.
         viewPager = findViewById(R.id.tabs_view_pager);
-        // Try and keep all pages of the view pager loaded. For 4 tabs in total the off screen pages
-        // max is 3.
-        viewPager.setOffscreenPageLimit(3);
-        viewPager.setAdapter(pageAdapter);
+        viewPager.setOffscreenPageLimit(navItems.length - 1);
+        viewPager.setAdapter(new PageAdapter(this));
+        if (savedInstanceState == null) {
+            viewPager.setCurrentItem(multiProcessPreferences.getInt(CURRENT_TAB, 0), false);
+        }
         for (int i = 0; i < navItems.length; i++) {
             final int position = i;
             navItems[i].setOnClickListener(v -> viewPager.setCurrentItem(position, false));
         }
         // Swipes and taps both land here: keep the bar and the remembered tab in step.
-        viewPager.addOnPageChangeListener(new ViewPager.SimpleOnPageChangeListener() {
+        viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
             public void onPageSelected(int position) {
                 selectNavItem(position);
@@ -258,11 +258,7 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
                 updateWash();
             }
         });
-        selectNavItem(0);
-
-        // Switch to last tab when view pager is ready
-        viewPager.post(() ->
-                viewPager.setCurrentItem(multiProcessPreferences.getInt(CURRENT_TAB, 0), false));
+        selectNavItem(viewPager.getCurrentItem());
 
         // Handle current intent only if we are not recreating from saved state
         if (savedInstanceState == null) {
@@ -887,16 +883,14 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
     }
 
 
-    static class PageAdapter extends FragmentPagerAdapter {
-        private int numOfTabs;
-
-        PageAdapter(FragmentManager fm, int numOfTabs) {
-            super(fm, BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT);
-            this.numOfTabs = numOfTabs;
+    private static final class PageAdapter extends FragmentStateAdapter {
+        PageAdapter(FragmentActivity activity) {
+            super(activity);
         }
 
+        @NonNull
         @Override
-        public Fragment getItem(int position) {
+        public Fragment createFragment(int position) {
             switch (position) {
                 case 0:
                     return new HomeTabFragment();
@@ -907,13 +901,13 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
                 case 3:
                     return new LogsTabFragment();
                 default:
-                    return null;
+                    throw new IllegalArgumentException("Unknown tab " + position);
             }
         }
 
         @Override
-        public int getCount() {
-            return numOfTabs;
+        public int getItemCount() {
+            return TAB_TAGS.length;
         }
     }
 }
