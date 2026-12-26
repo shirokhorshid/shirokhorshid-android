@@ -56,10 +56,14 @@
             app:drawableTint="@color/home_gold" />
     </LinearLayout>
 
-    <!-- Server row -->
+    <!-- Server row. While not connected it is the region picker: tap opens the region sheet. -->
     <LinearLayout
+        android:id="@+id/homeServerRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@drawable/home_region_target_bg"
+        android:clickable="false"
+        android:focusable="false"
         android:gravity="center_vertical"
         android:minHeight="64dp"
         android:orientation="horizontal"
@@ -154,6 +158,28 @@
             android:visibility="gone"
             app:srcCompat="@drawable/ic_server_avoid_outline"
             app:tint="@color/home_text2" />
+
+        <!-- Not connected only: shows the row opens the region sheet. -->
+        <TextView
+            android:id="@+id/homeRegionChange"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp"
+            android:layout_marginStart="8dp"
+            android:drawablePadding="2dp"
+            android:duplicateParentState="true"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center_vertical"
+            android:importantForAccessibility="no"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:singleLine="true"
+            android:text="@string/home_region_change"
+            android:textColor="@color/home_text2"
+            android:textSize="14sp"
+            android:visibility="gone"
+            app:drawableEndCompat="@drawable/ic_home_chevron"
+            app:drawableTint="@color/home_text2" />
     </LinearLayout>
 
     <!-- Exit IP: looked up through the tunnel only when tapped, never stored. -->

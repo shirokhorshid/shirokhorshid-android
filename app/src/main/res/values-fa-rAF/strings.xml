@@ -243,7 +243,10 @@
   <string name="home_best_performance">بهترین عملکرد</string>
   <string name="home_best_performance_pinned">اول سرورهای سنجاق‌شده · %d سنجاق‌شده</string>
   <string name="home_best_performance_detail">سریع‌ترین سروری که جواب بدهد</string>
-  <string name="home_egress_detail">کشور خروجی در گزینه‌ها انتخاب شده</string>
+  <string name="home_egress_detail">کشور خروجی انتخاب‌شده</string>
+  <string name="home_region_title">منطقه سرور</string>
+  <string name="home_region_change">تغییر</string>
+  <string name="home_region_change_action">تغییر منطقه سرور</string>
   <string name="home_connect">اتصال</string>
   <string name="home_cancel">لغو</string>
   <string name="home_disconnect">قطع اتصال</string>

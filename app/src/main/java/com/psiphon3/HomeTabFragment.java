@@ -67,13 +67,18 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.psiphon3.psiphonlibrary.DataTransferStats;
+import com.psiphon3.psiphonlibrary.DisguiseManager;
 import com.psiphon3.psiphonlibrary.ExitIpLookup;
 import com.psiphon3.psiphonlibrary.LocalizedActivities;
 import com.psiphon3.psiphonlibrary.PsiphonConstants;
@@ -92,6 +97,7 @@ import java.net.NetworkInterface;
 import java.net.SocketException;
 import java.util.Collections;
 import java.util.Enumeration;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Timer;
@@ -138,6 +144,11 @@ public class HomeTabFragment extends Fragment {
     private View serverBolt;
     private TextView serverRegion;
     private TextView serverName;
+    // The server row doubles as the region picker while not connected.
+    private View serverRow;
+    private TextView regionChange;
+    @Nullable
+    private BottomSheetDialog regionSheet;
     private TextView serverMeta;
     private ImageButton serverPin;
     private ImageButton serverAvoid;
@@ -213,6 +224,8 @@ public class HomeTabFragment extends Fragment {
         serverBolt = view.findViewById(R.id.homeServerBolt);
         serverRegion = view.findViewById(R.id.homeServerRegion);
         serverName = view.findViewById(R.id.homeServerName);
+        serverRow = view.findViewById(R.id.homeServerRow);
+        regionChange = view.findViewById(R.id.homeRegionChange);
         serverMeta = view.findViewById(R.id.homeServerMeta);
         serverPin = view.findViewById(R.id.homeServerPin);
         serverAvoid = view.findViewById(R.id.homeServerAvoid);
@@ -228,6 +241,7 @@ public class HomeTabFragment extends Fragment {
 
         exitIpRow.setOnClickListener(v -> onExitIpTapped());
         sharingRow.setOnClickListener(v -> showLanProxySheet());
+        serverRow.setOnClickListener(v -> showRegionSheet());
         avoidedSwitch.setOnClickListener(v -> switchServerNow());
         view.findViewById(R.id.homeAllServers).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), ServersActivity.class)));
@@ -256,6 +270,7 @@ public class HomeTabFragment extends Fragment {
     public void onResume() {
         super.onResume();
         serverStore.registerListener(serverStoreListener);
+        applyEmblemArt();
         // Animations were stopped in onPause; redraw the kept state to restart them.
         render();
 
@@ -331,6 +346,9 @@ public class HomeTabFragment extends Fragment {
         stopAnimations();
         if (lanProxySheet != null) {
             lanProxySheet.dismiss();
+        }
+        if (regionSheet != null) {
+            regionSheet.dismiss();
         }
         if (sponsorHomePage != null) {
             sponsorHomePage.stop();
@@ -468,6 +486,25 @@ public class HomeTabFragment extends Fragment {
             last = Math.max(last, e.lastUsed);
         }
         return last;
+    }
+
+    /**
+     * With the "1819" app icon chosen, Home shows the same ribbon behind the Lion and Sun.
+     * The icon can change in Options while Home is paused, so this runs on every resume.
+     */
+    private void applyEmblemArt() {
+        if (statusViewImage == null) {
+            return;
+        }
+        boolean ribbon = DisguiseManager.IDENTITY_1819.equals(
+                DisguiseManager.getCurrentIdentity(requireContext()));
+        statusViewImage.setImageResource(ribbon ? R.drawable.home_emblem_1819 : R.drawable.lion_and_sun);
+        ViewGroup.LayoutParams lp = statusViewImage.getLayoutParams();
+        int width = Math.round((ribbon ? 240 : 184) * getResources().getDisplayMetrics().density);
+        if (lp.width != width) {
+            lp.width = width;
+            statusViewImage.setLayoutParams(lp);
+        }
     }
 
     /** Grey and faint when off, gold at 60% while connecting, full gold when connected. */
@@ -719,6 +756,190 @@ public class HomeTabFragment extends Fragment {
         boolean enabled = uiState != UiState.UNKNOWN && !tunnelBusy;
         connectButton.setEnabled(enabled);
         connectButton.setAlpha(enabled ? 1f : 0.5f);
+        applyRegionPickerEnabled();
+    }
+
+    /**
+     * The region can be changed from Home only while the tunnel is stopped and settled.
+     * Changing it while connecting or connected would need a reconnect: Options handles that.
+     */
+    private boolean regionPickable() {
+        return uiState == UiState.OFF && !tunnelBusy && !tunnelConnected;
+    }
+
+    private void applyRegionPickerEnabled() {
+        if (serverRow == null) {
+            return;
+        }
+        boolean pickable = regionPickable();
+        serverRow.setClickable(pickable);
+        serverRow.setFocusable(pickable);
+        // Only announce "change region" while the row can actually do it.
+        ViewCompat.replaceAccessibilityAction(serverRow,
+                AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
+                pickable ? getString(R.string.home_region_change_action) : null, null);
+        regionChange.setVisibility(pickable ? View.VISIBLE : View.GONE);
+        if (!pickable && regionSheet != null && regionSheet.isShowing()) {
+            regionSheet.dismiss();
+        }
+    }
+
+    /** Bottom sheet listing the regions the Options picker offers; a tap saves and closes. */
+    private void showRegionSheet() {
+        Context context = getContext();
+        if (context == null || !regionPickable()) {
+            return;
+        }
+        AppPreferences preferences = new AppPreferences(context);
+        List<String> codes = RegionListPreference.selectableRegionCodes(
+                preferences.getString(RegionListPreference.KNOWN_REGIONS_PREFERENCE, ""));
+        String egress = preferences.getString(getString(R.string.egressRegionPreference),
+                PsiphonConstants.REGION_CODE_ANY);
+        // As in Options: a saved region with no flag counts as "any". A flagged region that is
+        // not currently offered stays selected, so no row shows the check (Options does the same).
+        String selected = codes.contains(egress) || RegionListPreference.getFlagResourceId(egress) != R.drawable.flag_any
+                ? egress : PsiphonConstants.REGION_CODE_ANY;
+
+        View sheet = LayoutInflater.from(context).inflate(R.layout.home_region_sheet, null);
+        RecyclerView list = sheet.findViewById(R.id.homeRegionList);
+        list.setLayoutManager(new LinearLayoutManager(context));
+        list.setAdapter(new RegionAdapter(codes, selected, this::onRegionPicked));
+        // Cap the list so the sheet never covers the whole screen; it scrolls inside.
+        float density = getResources().getDisplayMetrics().density;
+        int maxListHeight = (int) (getResources().getDisplayMetrics().heightPixels * 0.7f);
+        if (codes.size() * 56 * density > maxListHeight) {
+            list.getLayoutParams().height = maxListHeight;
+        }
+        int selectedPosition = codes.indexOf(selected);
+        if (selectedPosition > 0) {
+            list.scrollToPosition(selectedPosition);
+        }
+
+        if (regionSheet != null) {
+            regionSheet.dismiss();
+        }
+        // Keep the last row clear of the gesture/nav bar (edge-to-edge on Android 15).
+        final int listPaddingBottom = list.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(sheet, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(),
+                    listPaddingBottom + bars.bottom);
+            return insets;
+        });
+        BottomSheetDialog dialog = new BottomSheetDialog(context);
+        dialog.setContentView(sheet);
+        // Let the sheet's own rounded background show instead of the default square container.
+        View container = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (container != null) {
+            container.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        }
+        dialog.setOnShowListener(d -> {
+            BottomSheetBehavior<?> behavior = dialog.getBehavior();
+            behavior.setSkipCollapsed(true);
+            behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+        });
+        dialog.setOnDismissListener(d -> {
+            if (regionSheet == dialog) {
+                regionSheet = null;
+            }
+        });
+        regionSheet = dialog;
+        ViewCompat.requestApplyInsets(sheet);
+        dialog.show();
+    }
+
+    /**
+     * Saves the region the same way OptionsTabFragment.onRegionSelected does: the
+     * egressRegionPreference key in the multi-process (Tray) preferences, read by
+     * TunnelManager on the next start.
+     */
+    private void onRegionPicked(String regionCode) {
+        if (regionSheet != null) {
+            regionSheet.dismiss();
+        }
+        // A delayed row click must not change the target after the tunnel starts.
+        Context context = getContext();
+        if (context == null || !isResumed() || !regionPickable()) {
+            return;
+        }
+        AppPreferences preferences = new AppPreferences(context);
+        String key = getString(R.string.egressRegionPreference);
+        String current = preferences.getString(key, PsiphonConstants.REGION_CODE_ANY);
+        if (!regionCode.equals(current)) {
+            preferences.put(key, regionCode);
+            // Refresh the Options row from the same saved preference.
+            viewModel.signalAvailableRegionsUpdate();
+        }
+        renderCard();
+    }
+
+    private interface OnRegionPicked {
+        void onPicked(String regionCode);
+    }
+
+    private static class RegionAdapter extends RecyclerView.Adapter<RegionAdapter.Holder> {
+        private final List<String> codes;
+        private final String selected;
+        private final OnRegionPicked listener;
+
+        RegionAdapter(List<String> codes, String selected, OnRegionPicked listener) {
+            this.codes = codes;
+            this.selected = selected;
+            this.listener = listener;
+        }
+
+        @NonNull
+        @Override
+        public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            return new Holder(LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.home_region_row, parent, false));
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull Holder holder, int position) {
+            Context context = holder.itemView.getContext();
+            String code = codes.get(position);
+            boolean any = PsiphonConstants.REGION_CODE_ANY.equals(code);
+            boolean isSelected = code.equals(selected);
+            holder.boltChip.setVisibility(any ? View.VISIBLE : View.GONE);
+            holder.flag.setVisibility(any ? View.GONE : View.VISIBLE);
+            if (!any) {
+                holder.flag.setImageResource(RegionListPreference.getFlagResourceId(code));
+            }
+            holder.name.setText(any ? context.getString(R.string.region_name_any)
+                    : RegionListPreference.getRegionName(context, code));
+            holder.name.setTypeface(isSelected ? MEDIUM : Typeface.DEFAULT);
+            holder.summary.setVisibility(any ? View.VISIBLE : View.GONE);
+            if (any) {
+                holder.summary.setText(R.string.home_best_performance_detail);
+            }
+            holder.check.setVisibility(isSelected ? View.VISIBLE : View.INVISIBLE);
+            // TalkBack reads "selected" for the current region.
+            holder.itemView.setSelected(isSelected);
+            holder.itemView.setOnClickListener(v -> listener.onPicked(code));
+        }
+
+        @Override
+        public int getItemCount() {
+            return codes.size();
+        }
+
+        static class Holder extends RecyclerView.ViewHolder {
+            final View boltChip;
+            final ImageView flag;
+            final TextView name;
+            final TextView summary;
+            final ImageView check;
+
+            Holder(View itemView) {
+                super(itemView);
+                boltChip = itemView.findViewById(R.id.homeRegionBoltChip);
+                flag = itemView.findViewById(R.id.homeRegionFlag);
+                name = itemView.findViewById(R.id.homeRegionName);
+                summary = itemView.findViewById(R.id.homeRegionSummary);
+                check = itemView.findViewById(R.id.homeRegionCheck);
+            }
+        }
     }
 
     /** Indeterminate gold bar: a short segment sweeping across the track. */

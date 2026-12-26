@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Region sheet row (pre-21): flat press state. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/home_ripple" android:state_pressed="true" />
+    <item android:drawable="@android:color/transparent" />
+</selector>

@@ -83,18 +83,23 @@ public class RegionListPreference extends Preference {
         loadRegionSelectorView(view);
     }
 
+    /** Home and Options show Best performance once, then supported regions in core order. */
+    public static List<String> selectableRegionCodes(String knownRegions) {
+        List<String> codes = new ArrayList<>();
+        codes.add(PsiphonConstants.REGION_CODE_ANY);
+        for (String code : SharedPreferenceUtils.deserializeSet(knownRegions)) {
+            if (!PsiphonConstants.REGION_CODE_ANY.equals(code) && allRegions.containsKey(code)) {
+                codes.add(code);
+            }
+        }
+        return codes;
+    }
+
     private void loadRegionSelectorView(View view) {
         RecyclerView recyclerView = view.findViewById(R.id.recycler_view);
         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
-        String knownRegions = multiProcessPreferences.getString(KNOWN_REGIONS_PREFERENCE, "");
-
-        ArrayList<String> regionCodes = new ArrayList<>();
-        regionCodes.add(PsiphonConstants.REGION_CODE_ANY);
-        for (String regionCode : SharedPreferenceUtils.deserializeSet(knownRegions)) {
-            if (allRegions.containsKey(regionCode)) {
-                regionCodes.add(regionCode);
-            }
-        }
+        List<String> regionCodes = selectableRegionCodes(
+                multiProcessPreferences.getString(KNOWN_REGIONS_PREFERENCE, ""));
 
         String selectedRegionCode;
         if (currentRegion != null) {

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One region in the region sheet: flag (or bolt chip), name, gold check when current. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/home_region_item_bg"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="56dp"
+    android:orientation="horizontal"
+    android:paddingLeft="24dp"
+    android:paddingStart="24dp"
+    android:paddingTop="8dp"
+    android:paddingRight="20dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="8dp">
+
+    <FrameLayout
+        android:layout_width="36dp"
+        android:layout_height="28dp">
+
+        <!-- "Best performance": the bolt chip, as on the Home card -->
+        <FrameLayout
+            android:id="@+id/homeRegionBoltChip"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_home_chip_gold"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                app:srcCompat="@drawable/ic_home_bolt"
+                app:tint="@color/home_gold" />
+        </FrameLayout>
+
+        <!-- A country: the same flag the Options picker shows -->
+        <ImageView
+            android:id="@+id/homeRegionFlag"
+            android:layout_width="31.5dp"
+            android:layout_height="22.5dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="16dp"
+        android:layout_marginStart="16dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/homeRegionName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:gravity="start"
+            android:textAlignment="viewStart"
+            android:textColor="@color/home_text"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/homeRegionSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:gravity="start"
+            android:textAlignment="viewStart"
+            android:textColor="@color/home_text2"
+            android:textSize="14sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/homeRegionCheck"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginLeft="12dp"
+        android:layout_marginStart="12dp"
+        android:importantForAccessibility="no"
+        android:visibility="invisible"
+        app:srcCompat="@drawable/ic_server_check"
+        app:tint="@color/home_gold" />
+</LinearLayout>
