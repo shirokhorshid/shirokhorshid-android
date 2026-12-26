@@ -51,12 +51,25 @@
                 app:autoSizeTextType="uniform" />
 
             <TextView
-                android:id="@+id/elapsedConnectionTime"
+                android:id="@+id/statsConnectionStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="30dp"
                 android:gravity="center"
                 android:maxLines="1"
                 app:autoSizeMaxTextSize="15sp"
+                app:autoSizeMinTextSize="11sp"
+                app:autoSizeStepGranularity="1sp"
+                app:autoSizeTextType="uniform" />
+
+            <TextView
+                android:id="@+id/elapsedConnectionTime"
+                android:layout_width="match_parent"
+                android:layout_height="31dp"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textAppearance="@style/StatsNumber"
+                android:visibility="gone"
+                app:autoSizeMaxTextSize="16sp"
                 app:autoSizeMinTextSize="11sp"
                 app:autoSizeStepGranularity="1sp"
                 app:autoSizeTextType="uniform" />

@@ -22,9 +22,9 @@ package com.psiphon3;
 import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
-import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.nfc.NfcAdapter;
 import android.nfc.cardemulation.CardEmulation;
@@ -34,7 +34,6 @@ import android.provider.Settings;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
-import android.text.TextUtils;
 import android.text.style.BulletSpan;
 import android.text.util.Linkify;
 import android.view.Gravity;
@@ -49,6 +48,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.ActivityCompat;
@@ -70,18 +70,14 @@ import com.psiphon3.psiphonlibrary.EmbeddedValues;
 import com.psiphon3.psiphonlibrary.LocalizedActivities;
 import com.psiphon3.psiphonlibrary.TunnelManager;
 import com.psiphon3.psiphonlibrary.Utils;
-import com.psiphon3.psiphonlibrary.VpnAppsUtils;
 
 import net.grandcentrix.tray.AppPreferences;
 import net.grandcentrix.tray.core.ItemNotFoundException;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
 
 import io.reactivex.Completable;
 import io.reactivex.android.schedulers.AndroidSchedulers;
@@ -96,6 +92,7 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
     static final int REQUEST_CODE_PERMISSIONS = 103;
     static final int REQUEST_CODE_NOTIFICATION_RATIONALE = 104;
     static final int REQUEST_CODE_LOCATION_RATIONALE = 105;
+    private static final int REQUEST_SAVE_STATS_IMAGE = 106;
 
     private static final String CURRENT_TAB = "currentTab";
     private final CompositeDisposable compositeDisposable = new CompositeDisposable();
@@ -107,8 +104,8 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
     private static final String[] TAB_TAGS = {"home", "statistics", "settings", "logs"};
     private View[] navItems;
     private View mainWash;
-    private MenuItem openBrowserItem;
-    // Last state seen, so the menu can be rebuilt with the right browser item state.
+    private MenuItem shareStatsItem;
+    private final StatsShare statsShare = new StatsShare();
     @Nullable
     private TunnelState lastTunnelState;
     private AlertDialog upstreamProxyErrorAlertDialog;
@@ -127,17 +124,23 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
     public boolean onCreateOptionsMenu(Menu menu) {
         super.onCreateOptionsMenu(menu);
         getMenuInflater().inflate(R.menu.activity_main, menu);
-        openBrowserItem = menu.findItem(R.id.menu_open_browser);
-        openBrowserItem.setOnMenuItemClickListener(item -> {
-            openBrowser();
+        shareStatsItem = menu.findItem(R.id.menu_share_stats);
+        shareStatsItem.setOnMenuItemClickListener(item -> {
+            statsShare.preview(this);
             return true;
         });
-        updateOpenBrowserItem();
         // Psiphon Bump
         psiphonBumpHelpItem = menu.findItem(R.id.menu_psiphon_bump);
-        // Set up "Can Help" item state in the action bar
-        updatePsiphonBumpHelpMenuItem(psiphonBumpHelpState);
+        updateToolbarActions();
         return true;
+    }
+
+    private void updateToolbarActions() {
+        if (viewPager == null || shareStatsItem == null) return;
+        String tab = TAB_TAGS[viewPager.getCurrentItem()];
+        shareStatsItem.setVisible("statistics".equals(tab));
+        updatePsiphonBumpHelpMenuItem("home".equals(tab)
+                ? psiphonBumpHelpState : PsiphonBumpHelpState.DISABLED);
     }
 
     private void updatePsiphonBumpHelpMenuItem(PsiphonBumpHelpState psiphonBumpHelpState) {
@@ -188,6 +191,7 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         setContentView(R.layout.main_activity);
+        statsShare.cleanCache(this);
 
         helpConnectFab = findViewById(R.id.help_connect_fab);
         // Follow the Home card wherever layout or scrolling puts it. setTranslationY doesn't
@@ -220,9 +224,9 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
             getSupportActionBar().setDisplayShowTitleEnabled(false);
         }
         TextView toolbarVersion = findViewById(R.id.toolbarVersion);
-        toolbarVersion.setText("v" + EmbeddedValues.CLIENT_VERSION);
+        toolbarVersion.setText("v" + BuildConfig.VERSION_NAME);
         toolbarVersion.setContentDescription(
-                getString(R.string.client_version, EmbeddedValues.CLIENT_VERSION));
+                getString(R.string.client_version, BuildConfig.VERSION_NAME));
 
         mainWash = findViewById(R.id.main_wash);
         styleSystemBars();
@@ -248,6 +252,7 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
             @Override
             public void onPageSelected(int position) {
                 selectNavItem(position);
+                updateToolbarActions();
                 multiProcessPreferences.put(CURRENT_TAB, position);
                 positionHelpConnectFab();
                 updateWash();
@@ -281,6 +286,7 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
 
     @Override
     public void onDestroy() {
+        statsShare.close();
         compositeDisposable.dispose();
         super.onDestroy();
     }
@@ -292,9 +298,37 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
         compositeDisposable.clear();
     }
 
+    @RequiresApi(Build.VERSION_CODES.KITKAT)
+    void chooseStatsImageDestination(Bitmap image, String name) {
+        Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("image/png")
+                .putExtra(Intent.EXTRA_TITLE, name);
+        viewModel.pendingStatsImage = image;
+        try {
+            startActivityForResult(create, REQUEST_SAVE_STATS_IMAGE);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            viewModel.pendingStatsImage = null;
+            Toast.makeText(this, R.string.stats_image_save_failed, Toast.LENGTH_SHORT).show();
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_SAVE_STATS_IMAGE) {
+            Bitmap image = viewModel.pendingStatsImage;
+            viewModel.pendingStatsImage = null;
+            if (resultCode == RESULT_OK) {
+                Uri destination = data == null ? null : data.getData();
+                if (image != null && destination != null && "content".equals(destination.getScheme())) {
+                    statsShare.save(this, image, destination);
+                } else {
+                    Toast.makeText(this, R.string.stats_image_save_failed, Toast.LENGTH_SHORT).show();
+                }
+            }
+            return;
+        }
         if (requestCode == REQUEST_CODE_NOTIFICATION_RATIONALE ||
                 requestCode == REQUEST_CODE_LOCATION_RATIONALE) {
             // If we are returning from a permission rationale activity, run permissions check
@@ -352,22 +386,6 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
                                 R.string.network_proxy_connect_invalid_values, Toast.LENGTH_SHORT);
                         invalidProxySettingsToast.show();
                     }
-                })
-                .subscribe());
-
-        // Observe link clicks in the embedded web view to open in the external browser
-        compositeDisposable.add(viewModel.externalBrowserUrlFlowable()
-                .observeOn(AndroidSchedulers.mainThread())
-                .doOnNext(url -> {
-                    // Get current tunnel state to create the VPN checker
-                    compositeDisposable.add(getTunnelServiceInteractor().tunnelStateFlowable()
-                            .take(1)
-                            .subscribe(tunnelState -> {
-                                VpnAppsUtils.AppTunneledChecker isAppTunneled =
-                                        VpnAppsUtils.createAppTunneledCheckerFromTunnelState(
-                                        tunnelState);
-                                displayBrowser(this, url, isAppTunneled);
-                            }));
                 })
                 .subscribe());
 
@@ -534,31 +552,7 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
         lastTunnelState = tunnelState;
         // Top wash: green when connected, gold while connecting, none otherwise.
         updateWash();
-        updateOpenBrowserItem();
-    }
-
-    private boolean isConnected(@Nullable TunnelState tunnelState) {
-        return tunnelState != null && tunnelState.isRunning()
-                && tunnelState.connectionData().isConnected();
-    }
-
-    private void updateOpenBrowserItem() {
-        if (openBrowserItem != null) {
-            openBrowserItem.setEnabled(isConnected(lastTunnelState));
-        }
-    }
-
-    /** Opens the home page (or just a tunneled browser) while connected. */
-    public void openBrowser() {
-        TunnelState tunnelState = lastTunnelState;
-        if (!isConnected(tunnelState)) {
-            return;
-        }
-        ArrayList<String> homePages = tunnelState.connectionData().homePages();
-        String url = homePages != null && homePages.size() > 0 ? homePages.get(0) : null;
-        VpnAppsUtils.AppTunneledChecker isAppTunneled =
-                VpnAppsUtils.createAppTunneledCheckerFromTunnelState(tunnelState);
-        displayBrowser(this, url, isAppTunneled);
+        statsShare.onTunnelState(this, tunnelState);
     }
 
     /** Starts the tunnel when it is stopped, stops it otherwise (also cancels connecting). */
@@ -732,84 +726,7 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
         }
 
         // Update the UI
-        updatePsiphonBumpHelpMenuItem(psiphonBumpHelpState);
-    }
-
-    private void displayBrowser(Context context, String urlString, VpnAppsUtils.AppTunneledChecker isAppTunneled) {
-        // TODO: support multiple home pages in whole device mode. This is
-        // disabled due to the case where users haven't set a default browser
-        // and will get the prompt once per home page.
-
-        // Prepare browser starting intent.
-        Intent browserIntent = new Intent();
-        browserIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-
-        // Try and start a browser that is not excluded from VPN tunneling with an explicit intent
-        // first.
-
-        if (TextUtils.isEmpty(urlString)) {
-            // If URL is empty, just start the app.
-            browserIntent.setAction(Intent.ACTION_MAIN);
-        } else {
-            // If URL is not empty, start the app and load the URL
-            browserIntent.setAction(Intent.ACTION_VIEW);
-            browserIntent.setData(Uri.parse(urlString));
-        }
-
-        // LinkedHashSet maintains FIFO order and does not allow duplicates.
-        Set<String> browserIdsSet = new LinkedHashSet<>();
-
-        // Put Brave first in the ordered set.
-        browserIdsSet.add("com.brave.browser");
-
-        // Add all resolved browsers to the set preserving the order.
-        browserIdsSet.addAll(VpnAppsUtils.getInstalledWebBrowserPackageIds(getPackageManager()));
-
-        // Put Chrome at the end if it is not already in the set.
-        browserIdsSet.add("com.android.chrome");
-
-        // If we have a candidate then set the app package ID for the browser intent and try to
-        // start the app with the intent right away.
-        for (String id : browserIdsSet) {
-            // Check if this browser app is tunneled
-            if (isAppTunneled.isAppTunneled(id)) {
-                browserIntent.setPackage(id);
-                try {
-                    context.startActivity(browserIntent);
-                    // Return immediately if success.
-                    return;
-                } catch (ActivityNotFoundException | SecurityException ignored) {
-                    // Continue looping if error.
-                }
-            }
-        }
-
-        // We don't have an explicit package ID for the browser intent at this point - let the
-        // system handle it with an implicit intent.
-        // Note that the browser picked by the system will be most likely not tunneled.
-
-        // Remove the package ID and set intent's action to ACTION_VIEW.
-        browserIntent.setPackage(null);
-        browserIntent.setAction(Intent.ACTION_VIEW);
-
-        // Specify the URL to load.
-        // Since there is no explicit package ID the URL cannot be empty. In this case try loading
-        // a special URL 'about:blank'.
-        if (!TextUtils.isEmpty(urlString)) {
-            browserIntent.setData(Uri.parse(urlString));
-        } else {
-            browserIntent.setData(Uri.parse("about:blank"));
-        }
-
-        try {
-            context.startActivity(browserIntent);
-        } catch (ActivityNotFoundException | SecurityException ignored) {
-            // Fail silently.
-        }
-    }
-
-    private boolean shouldAutoOpenHomepage() {
-        return multiProcessPreferences.getBoolean(getString(R.string.autoOpenHomepagePreference), true);
+        updateToolbarActions();
     }
 
     private void HandleCurrentIntent(Intent intent) {
@@ -825,7 +742,7 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
         }
 
         // MainActivity is exposed to other apps because it is declared as an entry point activity of the app in the manifest.
-        // For the purpose of handling internal intents, such as handshake, etc., from the tunnel service we have declared a not
+        // For the purpose of handling internal intents from the tunnel service we have declared a not
         // exported activity alias 'com.psiphon3.psiphonlibrary.TunnelIntentsHandler' that should act as a proxy for MainActivity.
         // We expect our own intents have a component set to 'com.psiphon3.psiphonlibrary.TunnelIntentsHandler', all other intents
         // should be ignored.
@@ -835,32 +752,7 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
             return;
         }
 
-        if (0 == intent.getAction().compareTo(TunnelManager.INTENT_ACTION_HANDSHAKE)) {
-            Bundle data = intent.getExtras();
-            if (data != null) {
-                ArrayList<String> homePages = data.getStringArrayList(TunnelManager.DATA_TUNNEL_STATE_HOME_PAGES);
-                if (homePages != null && homePages.size() > 0) {
-                    String url = homePages.get(0);
-                    // If the URL should not be open in the embedded web view then try and open it
-                    // in an external browser. The home tab fragment will make a decision to open
-                    // the URL in an embedded web view independently, if needed.
-                    if (!shouldLoadInEmbeddedWebView(url)) {
-                        // Extract VPN data from bundle
-                        VpnAppsUtils.VpnAppsExclusionSetting vpnMode = (VpnAppsUtils.VpnAppsExclusionSetting) data.getSerializable(TunnelManager.DATA_TUNNEL_STATE_VPN_MODE);
-                        ArrayList<String> vpnApps = data.getStringArrayList(TunnelManager.DATA_TUNNEL_STATE_VPN_APPS);
-                        if (vpnMode == null) {
-                            vpnMode = VpnAppsUtils.VpnAppsExclusionSetting.ALL_APPS;
-                        }
-                        VpnAppsUtils.AppTunneledChecker isAppTunneled = VpnAppsUtils.createAppTunneledChecker(vpnMode, vpnApps);
-                        if (shouldAutoOpenHomepage()) {
-                            displayBrowser(this, url, isAppTunneled);
-                        }
-                    } else {
-                        selectTabByTag("home");
-                    }
-                }
-            }
-        } else if (0 == intent.getAction().compareTo(TunnelManager.INTENT_ACTION_SELECTED_REGION_NOT_AVAILABLE)) {
+        if (0 == intent.getAction().compareTo(TunnelManager.INTENT_ACTION_SELECTED_REGION_NOT_AVAILABLE)) {
             // At this point the service should be stopped and the persisted region selection set
             // to PsiphonConstants.REGION_CODE_ANY by TunnelManager, so we only need to update the
             // region selection UI.
@@ -879,13 +771,11 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
         } else if (0 == intent.getAction().compareTo(TunnelManager.INTENT_ACTION_UNSAFE_TRAFFIC)) {
             // Unsafe traffic intent from service notification
             if (!isFinishing()) {
-                // Get subject and action URLs from the intent
+                // Keep the warning visible without turning any supplied text into links.
                 Bundle extras = intent.getExtras();
                 ArrayList<String> unsafeTrafficSubjects = null;
-                ArrayList<String> unsafeTrafficActionUrls = null;
                 if (extras != null) {
                     unsafeTrafficSubjects = extras.getStringArrayList(TunnelManager.DATA_UNSAFE_TRAFFIC_SUBJECTS_LIST);
-                    unsafeTrafficActionUrls = extras.getStringArrayList(TunnelManager.DATA_UNSAFE_TRAFFIC_ACTION_URLS_LIST);
                 }
 
                 LayoutInflater inflater = this.getLayoutInflater();
@@ -897,12 +787,6 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
                         tv.append(String.format(Locale.US, "%s\n", unsafeTrafficSubject));
                     }
                 }
-                if (unsafeTrafficActionUrls != null) {
-                    for (String unsafeTrafficActionUrl : unsafeTrafficActionUrls) {
-                        tv.append(String.format(Locale.US, "\n%s", unsafeTrafficActionUrl));
-                    }
-                }
-                Linkify.addLinks(tv, Linkify.WEB_URLS);
 
                 new AlertDialog.Builder(this)
                         .setCancelable(true)
@@ -990,15 +874,6 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
                 }
             }
         }
-    }
-
-    public static boolean shouldLoadInEmbeddedWebView(String url) {
-        for (String homeTabUrlExclusion : EmbeddedValues.HOME_TAB_URL_EXCLUSIONS) {
-            if (url.contains(homeTabUrlExclusion)) {
-                return false;
-            }
-        }
-        return true;
     }
 
     public void selectTabByTag(@NonNull Object tag) {

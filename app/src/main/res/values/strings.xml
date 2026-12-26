@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="open_browser">Open Browser</string>
     <string name="clear_logs">Clear Logs</string>
     <string name="StatusActivity.VpnRevokedTitle">Shir o Khorshid VPN has stopped</string>
     <string name="StatusActivity.VpnRevokedMessage">The VPN has been disconnected by you or by another app. Multiple VPN apps cannot be running at the same time. Check if another VPN app is installed and is running.</string>
@@ -29,10 +28,6 @@
     <!-- Generic positive button label.-->
     <string name="lbl_yes">Yes</string>
 
-    <!-- "Please open Psiphon to keep connecting" notification title -->
-    <string name="notification_title_action_required">Action required!</string>
-    <!-- Message shown in notification informing the user that the application needs to be open in order to finish connection sequence. Clicking this notification also opens the app. -->
-    <string name="notification_text_open_psiphon_to_finish_connecting">Please open Shir o Khorshid to finish connecting.</string>
     <!-- "Selected region is not available" notification title -->
     <string name="notification_title_region_not_available">Selected region is not available</string>
     <!-- Message shown in notification informing the user that selected region is not currently available -->
@@ -322,7 +317,21 @@
     <string name="home_duration_min">%d min</string>
     <string name="home_duration_h_min">%1$d h %2$d min</string>
     <string name="home_stats_description">Connected for %1$s, sent %2$s, received %3$s</string>
-    <string name="stats_connected">Connected · %1$s</string>
+    <string name="stats_duration_value">Duration · %1$s</string>
+    <string name="stats_duration">Duration</string>
+    <string name="stats_under_minute">Under 1 min</string>
+    <string name="share_stats">Share connection stats</string>
+    <string name="save_stats_image">Save image</string>
+    <string name="stats_image_in_pictures">Image saved to Pictures</string>
+    <string name="stats_image_saved">Image saved</string>
+    <string name="stats_image_save_failed">Could not save the image. Please try again.</string>
+    <string name="share_stats_button">Share stats</string>
+    <string name="share_stats_unavailable">Connect to a server before sharing your stats.</string>
+    <string name="share_stats_failed">Could not share the image. Please try again.</string>
+    <string name="share_stats_download">Get the app</string>
+    <string name="share_stats_via">Connected through</string>
+    <string name="share_stats_protocol">Protocol</string>
+    <string name="share_stats_description">%1$s via %2$s, %3$s, received %4$s, sent %5$s, duration %6$s</string>
     <string name="stats_total">Total transferred</string>
     <string name="stats_traffic">Traffic</string>
     <string name="stats_second">Per second</string>

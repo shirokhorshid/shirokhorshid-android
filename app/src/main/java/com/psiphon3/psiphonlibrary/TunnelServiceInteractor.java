@@ -48,7 +48,6 @@ import com.psiphon3.TunnelState;
 import com.psiphon3.log.MyLog;
 
 import java.lang.ref.WeakReference;
-import java.util.ArrayList;
 import java.util.concurrent.TimeUnit;
 
 import io.reactivex.BackpressureStrategy;
@@ -292,18 +291,6 @@ public class TunnelServiceInteractor {
         tunnelState.listeningLocalHttpProxyPort = data.getInt(TunnelManager.DATA_TUNNEL_STATE_LISTENING_LOCAL_HTTP_PROXY_PORT);
         tunnelState.clientRegion = data.getString(TunnelManager.DATA_TUNNEL_STATE_CLIENT_REGION);
         tunnelState.sponsorId = data.getString(TunnelManager.DATA_TUNNEL_STATE_SPONSOR_ID);
-        ArrayList<String> homePages = data.getStringArrayList(TunnelManager.DATA_TUNNEL_STATE_HOME_PAGES);
-        if (homePages != null && tunnelState.isConnected()) {
-            tunnelState.homePages = homePages;
-        }
-        tunnelState.vpnMode = (VpnAppsUtils.VpnAppsExclusionSetting) data.getSerializable(TunnelManager.DATA_TUNNEL_STATE_VPN_MODE);
-        if (tunnelState.vpnMode == null) {
-            tunnelState.vpnMode = VpnAppsUtils.VpnAppsExclusionSetting.ALL_APPS;
-        }
-        ArrayList<String> vpnApps = data.getStringArrayList(TunnelManager.DATA_TUNNEL_STATE_VPN_APPS);
-        if (vpnApps != null) {
-            tunnelState.vpnApps = vpnApps;
-        }
         tunnelState.shareProxyOnNetwork = data.getBoolean(TunnelManager.DATA_TUNNEL_STATE_SHARE_PROXY_ON_NETWORK);
         return tunnelState;
     }
@@ -313,7 +300,8 @@ public class TunnelServiceInteractor {
             return;
         }
         data.setClassLoader(DataTransferStats.DataTransferStatsBase.Bucket.class.getClassLoader());
-        DataTransferStats.getDataTransferStatsForUI().m_connectedTime = data.getLong(TunnelManager.DATA_TRANSFER_STATS_CONNECTED_TIME);
+        DataTransferStats.getDataTransferStatsForUI().setConnectionStart(
+                data.getLong(TunnelManager.DATA_TRANSFER_STATS_CONNECTED_TIME));
         DataTransferStats.getDataTransferStatsForUI().m_totalBytesSent = data.getLong(TunnelManager.DATA_TRANSFER_STATS_TOTAL_BYTES_SENT);
         DataTransferStats.getDataTransferStatsForUI().m_totalBytesReceived = data.getLong(TunnelManager.DATA_TRANSFER_STATS_TOTAL_BYTES_RECEIVED);
         DataTransferStats.getDataTransferStatsForUI().m_slowBuckets = data.getParcelableArrayList(TunnelManager.DATA_TRANSFER_STATS_SLOW_BUCKETS);
@@ -358,9 +346,6 @@ public class TunnelServiceInteractor {
                                 .setHttpPort(state.listeningLocalHttpProxyPort)
                                 .setSocksPort(state.listeningLocalSocksProxyPort)
                                 .setIsLanSharingEnabled(state.shareProxyOnNetwork)
-                                .setHomePages(state.homePages)
-                                .setVpnMode(state.vpnMode)
-                                .setVpnApps(state.vpnApps)
                                 .build();
                         tunnelState = TunnelState.running(connectionData);
                     } else {

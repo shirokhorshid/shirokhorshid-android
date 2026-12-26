@@ -21,6 +21,7 @@ package com.psiphon3;
 
 import android.app.Application;
 import android.database.ContentObserver;
+import android.graphics.Bitmap;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -45,10 +46,11 @@ public class MainActivityViewModel extends AndroidViewModel implements DefaultLi
     private final PublishRelay<Object> openVpnSettingsRelay = PublishRelay.create();
     private final PublishRelay<Object> openProxySettingsRelay = PublishRelay.create();
     private final PublishRelay<Object> openMoreOptionsRelay = PublishRelay.create();
-    private final PublishRelay<String> externalBrowserUrlRelay = PublishRelay.create();
     private final Flowable<LogEntry> lastLogEntryFlowable;
     private final Flowable<PagedList<LogEntry>> logsPagedListFlowable;
     private final ContentObserver loggingObserver;
+    // Keep the exact preview across rotation while the legacy document picker is open.
+    Bitmap pendingStatsImage;
 
     public MainActivityViewModel(@NonNull Application application) {
         super(application);
@@ -148,14 +150,6 @@ public class MainActivityViewModel extends AndroidViewModel implements DefaultLi
 
     public Flowable<Object> openMoreOptionsFlowable() {
         return openMoreOptionsRelay.toFlowable(BackpressureStrategy.LATEST);
-    }
-
-    public void signalExternalBrowserUrl(String url) {
-        externalBrowserUrlRelay.accept(url);
-    }
-
-    public Flowable<String> externalBrowserUrlFlowable() {
-        return externalBrowserUrlRelay.toFlowable(BackpressureStrategy.LATEST);
     }
 
     public Flowable<PagedList<LogEntry>> logsPagedListFlowable() {

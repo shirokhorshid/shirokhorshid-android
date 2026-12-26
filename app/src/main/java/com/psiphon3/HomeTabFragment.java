@@ -47,19 +47,11 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.AccelerateDecelerateInterpolator;
-import android.view.animation.AnimationUtils;
 import android.view.animation.LinearInterpolator;
-import android.webkit.WebChromeClient;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.ImageButton;
 import android.widget.ImageView;
-import android.widget.ProgressBar;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.ViewFlipper;
 
 import androidx.annotation.ColorRes;
 import androidx.annotation.NonNull;
@@ -100,11 +92,8 @@ import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Timer;
-import java.util.TimerTask;
 import java.util.concurrent.TimeUnit;
 
-import io.reactivex.Flowable;
 import io.reactivex.Single;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.disposables.CompositeDisposable;
@@ -118,12 +107,7 @@ public class HomeTabFragment extends Fragment {
     private enum UiState { UNKNOWN, OFF, CONNECTING, WAITING_FOR_NETWORK, CONNECTED }
 
     private MainActivityViewModel viewModel;
-    private ViewFlipper sponsorViewFlipper;
-    private ScrollView statusLayout;
     private ImageView statusViewImage;
-    private View mainView;
-    private SponsorHomePage sponsorHomePage;
-    private boolean isWebViewLoaded = false;
     private final CompositeDisposable compositeDisposable = new CompositeDisposable();
 
     // State block
@@ -201,13 +185,6 @@ public class HomeTabFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        mainView = view;
-
-        sponsorViewFlipper = view.findViewById(R.id.sponsorViewFlipper);
-        sponsorViewFlipper.setInAnimation(AnimationUtils.loadAnimation(requireContext(), android.R.anim.slide_in_left));
-        sponsorViewFlipper.setOutAnimation(AnimationUtils.loadAnimation(requireContext(), android.R.anim.slide_out_right));
-
-        statusLayout = view.findViewById(R.id.statusLayout);
         statusViewImage = view.findViewById(R.id.statusViewImage);
 
         stateIcon = view.findViewById(R.id.homeStateIcon);
@@ -292,8 +269,7 @@ public class HomeTabFragment extends Fragment {
                 })
                 .subscribe());
 
-        // Observes tunnel state changes and updates the status UI,
-        // also loads sponsor home pages in the embedded web view if needed.
+        // Observe tunnel state changes and update the dashboard.
         compositeDisposable.add(activity.getTunnelServiceInteractor().tunnelStateFlowable()
                 .observeOn(AndroidSchedulers.mainThread())
                 .doOnNext(tunnelState -> {
@@ -309,32 +285,6 @@ public class HomeTabFragment extends Fragment {
                     tunnelHttpProxyPort = tunnelConnected ? tunnelState.connectionData().httpPort() : 0;
                     render();
                 })
-                // Check for URLs to be opened in the embedded web view.
-                .doOnNext(tunnelState -> {
-                    // If the tunnel is either stopped or running but not connected
-                    // then stop loading the sponsor page and flip to status view.
-                    if (tunnelState.isStopped() ||
-                            (tunnelState.isRunning() && !tunnelState.connectionData().isConnected())) {
-                        if (sponsorHomePage != null) {
-                            sponsorHomePage.stop();
-                        }
-                        boolean isShowingWebView = sponsorViewFlipper.getCurrentView() != statusLayout;
-                        if (isShowingWebView) {
-                            sponsorViewFlipper.showNext();
-                        }
-                        // Also reset isWebViewLoaded
-                        isWebViewLoaded = false;
-                    }
-                })
-                // Load the embedded web view if needed
-                .switchMap(tunnelState -> {
-                    // Check if tunnel is connected
-                    // Sponsor home pages disabled in Shir o Khorshid — these are
-                    // Psiphon Inc promotional pages (e.g. "Install Conduit" prompts)
-                    // that are not appropriate for this community build.
-                    return Flowable.<String>empty();
-                })
-                .doOnNext(this::loadEmbeddedWebView)
                 .subscribe());
     }
 
@@ -349,9 +299,6 @@ public class HomeTabFragment extends Fragment {
         }
         if (regionSheet != null) {
             regionSheet.dismiss();
-        }
-        if (sponsorHomePage != null) {
-            sponsorHomePage.stop();
         }
     }
 
@@ -1305,136 +1252,6 @@ public class HomeTabFragment extends Fragment {
         } catch (Exception ignored) {
             // SecurityException on some OEMs without ACCESS_WIFI_STATE
             return null;
-        }
-    }
-
-    private void loadEmbeddedWebView(String url) {
-        isWebViewLoaded = true;
-        sponsorHomePage = new SponsorHomePage(mainView.findViewById(R.id.sponsorWebView),
-                mainView.findViewById(R.id.sponsorWebViewProgressBar));
-        sponsorHomePage.load(url);
-
-        // Flip to the web view if it is not showing
-        boolean isShowingWebView = sponsorViewFlipper.getCurrentView() != statusLayout;
-        if (!isShowingWebView) {
-            sponsorViewFlipper.showNext();
-        }
-    }
-
-    protected class SponsorHomePage {
-        private class SponsorWebChromeClient extends WebChromeClient {
-            private final ProgressBar mProgressBar;
-
-            public SponsorWebChromeClient(ProgressBar progressBar) {
-                super();
-                mProgressBar = progressBar;
-            }
-
-            private boolean mStopped = false;
-
-            public void stop() {
-                mStopped = true;
-            }
-
-            @Override
-            public void onProgressChanged(WebView webView, int progress) {
-                if (mStopped) {
-                    return;
-                }
-
-                mProgressBar.setProgress(progress);
-                mProgressBar.setVisibility(progress == 100 ? View.GONE : View.VISIBLE);
-            }
-        }
-
-        private class SponsorWebViewClient extends WebViewClient {
-            private Timer mTimer;
-            private boolean mWebViewLoaded = false;
-            private boolean mStopped = false;
-
-            public void stop() {
-                mStopped = true;
-                if (mTimer != null) {
-                    mTimer.cancel();
-                    mTimer = null;
-                }
-            }
-
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView webView, String url) {
-                if (mStopped) {
-                    return true;
-                }
-
-                if (mTimer != null) {
-                    mTimer.cancel();
-                    mTimer = null;
-                }
-
-                if (mWebViewLoaded) {
-                    viewModel.signalExternalBrowserUrl(url);
-                }
-                return mWebViewLoaded;
-            }
-
-            @Override
-            public void onPageFinished(WebView webView, String url) {
-                if (mStopped) {
-                    return;
-                }
-
-                if (!mWebViewLoaded) {
-                    mTimer = new Timer();
-                    mTimer.schedule(new TimerTask() {
-                        @Override
-                        public void run() {
-                            if (mStopped) {
-                                return;
-                            }
-                            mWebViewLoaded = true;
-                        }
-                    }, 2000);
-                }
-            }
-        }
-
-        private final WebView mWebView;
-        private final SponsorWebViewClient mWebViewClient;
-        private final SponsorWebChromeClient mWebChromeClient;
-        private final ProgressBar mProgressBar;
-
-        public SponsorHomePage(WebView webView, ProgressBar progressBar) {
-            mWebView = webView;
-            mProgressBar = progressBar;
-            mWebChromeClient = new SponsorWebChromeClient(mProgressBar);
-            mWebViewClient = new SponsorWebViewClient();
-
-            mWebView.setWebChromeClient(mWebChromeClient);
-            mWebView.setWebViewClient(mWebViewClient);
-
-            WebSettings webSettings = mWebView.getSettings();
-            webSettings.setJavaScriptEnabled(true);
-            webSettings.setDomStorageEnabled(true);
-            webSettings.setLoadWithOverviewMode(true);
-            webSettings.setUseWideViewPort(true);
-            // Disable all file:// URLs
-            webSettings.setAllowFileAccess(false);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
-                webSettings.setAllowFileAccessFromFileURLs(false);
-                webSettings.setAllowUniversalAccessFromFileURLs(false);
-            }
-            // Disable all content:// URLs
-            webSettings.setAllowContentAccess(false);
-        }
-
-        public void stop() {
-            mWebViewClient.stop();
-            mWebChromeClient.stop();
-        }
-
-        public void load(String url) {
-            mProgressBar.setVisibility(View.VISIBLE);
-            mWebView.loadUrl(url);
         }
     }
 }

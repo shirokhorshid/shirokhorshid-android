@@ -13,6 +13,21 @@ public class DataTransferStatsTest {
             new DataTransferStats.DataTransferStatsForUI(() -> now);
 
     @Test
+    public void completedDurationDoesNotGrowWhileOffline() {
+        service.startConnected();
+        now += 64000;
+        ui.setConnectionStart(service.m_connectedTime);
+        now += DAY;
+        assertEquals(64000, ui.getSampleDuration());
+        ui.setConnectionStart(0);
+        assertEquals(0, ui.getSampleDuration());
+        service.startConnected();
+        now += 3500;
+        ui.setConnectionStart(service.m_connectedTime);
+        assertEquals(3500, ui.getSampleDuration());
+    }
+
+    @Test
     public void elapsedTimeExcludesDeviceUptimeAndResetsOnStop() {
         assertEquals(0, ui.getElapsedTime());
         service.startConnected();

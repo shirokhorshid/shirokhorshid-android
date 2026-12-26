@@ -142,7 +142,7 @@ public final class CustomTunnelProtocols {
         }
     }
 
-    private static boolean isKnown(String protocol) {
+    public static boolean isKnown(String protocol) {
         for (Family family : FAMILIES) {
             for (String p : family.protocols) {
                 if (p.equals(protocol)) {

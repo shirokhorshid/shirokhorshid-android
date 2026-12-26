@@ -132,8 +132,6 @@ public class EmbeddedValues
 
     public static final boolean IS_PLAY_STORE_BUILD = false;
 
-    public static final String[] HOME_TAB_URL_EXCLUSIONS = {"psiphon_external_homepage"};
-
     public static final String FEEDBACK_ENCRYPTION_PUBLIC_KEY = "${feedbackKey}";
     public static final String FEEDBACK_DIAGNOSTIC_INFO_UPLOAD_URLS_JSON = "${escapeJava(feedbackUrls)}";
 

@@ -30,7 +30,6 @@ import android.os.Build;
 import androidx.annotation.NonNull;
 
 import com.psiphon3.R;
-import com.psiphon3.TunnelState;
 import com.psiphon3.VpnRulesHelper;
 
 import net.grandcentrix.tray.AppPreferences;
@@ -41,10 +40,6 @@ import java.util.List;
 import java.util.Set;
 
 public class VpnAppsUtils {
-
-    public interface AppTunneledChecker {
-        boolean isAppTunneled(String packageId);
-    }
 
     public enum VpnAppsExclusionSetting {ALL_APPS, INCLUDE_APPS, EXCLUDE_APPS}
 
@@ -203,34 +198,6 @@ public class VpnAppsUtils {
                         Context.MODE_PRIVATE);
         String serializedSet = pendingPreferences.getString(context.getString(R.string.preferenceExcludeAppsFromVpnString), "");
         return SharedPreferenceUtils.deserializeSet(serializedSet);
-    }
-
-    public static AppTunneledChecker createAppTunneledChecker(VpnAppsExclusionSetting mode,
-                                                              java.util.List<String> vpnApps) {
-        return new AppTunneledChecker() {
-            @Override
-            public boolean isAppTunneled(String packageId) {
-                switch (mode) {
-                    case ALL_APPS:
-                        return true;
-                    case EXCLUDE_APPS:
-                        return vpnApps == null || !vpnApps.contains(packageId);
-                    case INCLUDE_APPS:
-                        return vpnApps != null && vpnApps.contains(packageId);
-                    default:
-                        return true;
-                }
-            }
-        };
-    }
-
-    public static AppTunneledChecker createAppTunneledCheckerFromTunnelState(TunnelState tunnelState) {
-        if (tunnelState == null || !tunnelState.isRunning() || tunnelState.connectionData() == null) {
-            // Default to all apps tunneled when tunnel is not running or no data available
-            return createAppTunneledChecker(VpnAppsExclusionSetting.ALL_APPS, null);
-        }
-        TunnelState.ConnectionData connectionData = tunnelState.connectionData();
-        return createAppTunneledChecker(connectionData.vpnMode(), connectionData.vpnApps());
     }
 
     @NonNull

@@ -223,6 +223,19 @@ public class DataTransferStats {
             return series;
         }
 
+        private long lastSampleDuration;
+
+        // Capture the elapsed time with the traffic sample, even when Stats is offscreen.
+        // If the service stops sending updates, the displayed duration must stop as well.
+        synchronized void setConnectionStart(long start) {
+            m_connectedTime = start;
+            lastSampleDuration = getElapsedTime();
+        }
+
+        public synchronized long getSampleDuration() {
+            return m_connectedTime == 0 ? 0 : lastSampleDuration;
+        }
+
         public synchronized long getElapsedTime() {
             // A connection state can arrive before the first stats bundle.
             return m_connectedTime == 0 ? 0 : clock.elapsedRealtime() - m_connectedTime;

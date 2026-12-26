@@ -2,12 +2,11 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <!-- Enabled only while connected. -->
     <item
-        android:id="@+id/menu_open_browser"
-        android:enabled="false"
-        android:icon="@drawable/ic_home_open_browser"
-        android:title="@string/open_browser"
+        android:id="@+id/menu_share_stats"
+        android:visible="false"
+        android:icon="@drawable/ic_share_stats"
+        android:title="@string/share_stats"
         app:iconTint="@color/home_toolbar_icon"
         app:showAsAction="always" />
 

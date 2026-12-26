@@ -24,8 +24,6 @@ import androidx.annotation.Nullable;
 
 import com.google.auto.value.AutoValue;
 
-import java.util.ArrayList;
-
 @AutoValue
 public abstract class TunnelState {
     public enum Status {
@@ -58,14 +56,6 @@ public abstract class TunnelState {
 
         public abstract boolean isLanSharingEnabled();
 
-        @Nullable
-        public abstract ArrayList<String> homePages();
-
-        public abstract com.psiphon3.psiphonlibrary.VpnAppsUtils.VpnAppsExclusionSetting vpnMode();
-
-        @Nullable
-        public abstract ArrayList<String> vpnApps();
-
         public static Builder builder() {
             return new AutoValue_TunnelState_ConnectionData.Builder()
                     .setNetworkConnectionState(NetworkConnectionState.CONNECTING)
@@ -75,10 +65,7 @@ public abstract class TunnelState {
                     .setSponsorId("")
                     .setHttpPort(0)
                     .setSocksPort(0)
-                    .setIsLanSharingEnabled(false)
-                    .setHomePages(null)
-                    .setVpnMode(com.psiphon3.psiphonlibrary.VpnAppsUtils.VpnAppsExclusionSetting.ALL_APPS)
-                    .setVpnApps(null);
+                    .setIsLanSharingEnabled(false);
         }
 
         @AutoValue.Builder
@@ -98,12 +85,6 @@ public abstract class TunnelState {
             public abstract Builder setSocksPort(int port);
 
             public abstract Builder setIsLanSharingEnabled(boolean isLanSharingEnabled);
-
-            public abstract Builder setHomePages(@Nullable ArrayList<String> homePages);
-
-            public abstract Builder setVpnMode(com.psiphon3.psiphonlibrary.VpnAppsUtils.VpnAppsExclusionSetting vpnMode);
-
-            public abstract Builder setVpnApps(@Nullable ArrayList<String> vpnApps);
 
             public abstract ConnectionData build();
         }

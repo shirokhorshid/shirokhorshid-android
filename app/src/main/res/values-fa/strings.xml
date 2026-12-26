@@ -1,7 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources>
   <string name="app_name">شیر و خورشید</string>
-  <string name="open_browser">بازکردن مرورگر</string>
   <string name="clear_logs">پاک کردن لاگ‌ها</string>
   <string name="StatusActivity.VpnRevokedTitle">VPN شیر و خورشید متوقف شده است</string>
   <string name="StatusActivity.VpnRevokedMessage">وی‌پی‌ان شیر و خورشید توسط شما یا یک اپ دیگر قطع شد. چندین اپ وی‌پی‌ان نمی‌توانند هم زمان با هم اجرا شوند. بررسی کنید که آیا اپ وی‌پی‌ان دیگری نصب شده و در حال اجرا است.</string>
@@ -28,9 +27,7 @@
   <!--Generic positive button label.-->
   <string name="lbl_yes">بله</string>
   <!--"Please open Psiphon to keep connecting" notification title-->
-  <string name="notification_title_action_required">اقدامی لازم است!</string>
   <!--Message shown in notification informing the user that Psiphon application needs to be open in order to finish connection sequence. Clicking this notification also opens the app.-->
-  <string name="notification_text_open_psiphon_to_finish_connecting">لطفا برای برقراری ارتباط، سایفون را باز کنید.</string>
   <!--"Selected region is not available" notification title-->
   <string name="notification_title_region_not_available">منطقه انتخاب‌شده در دسترس نمی‌باشد</string>
   <!--Message shown in notification informing the user that selected region is not currently available-->
@@ -297,7 +294,21 @@
   <string name="home_duration_min">%d دقیقه</string>
   <string name="home_duration_h_min">%1$d ساعت و %2$d دقیقه</string>
   <string name="home_stats_description">%1$s متصل، %2$s ارسال، %3$s دریافت</string>
-  <string name="stats_connected">متصل · %1$s</string>
+  <string name="stats_duration_value">مدت اتصال · %1$s</string>
+  <string name="stats_duration">مدت اتصال</string>
+  <string name="stats_under_minute">کمتر از ۱ دقیقه</string>
+  <string name="share_stats">اشتراک‌گذاری آمار اتصال</string>
+  <string name="save_stats_image">ذخیرهٔ تصویر</string>
+  <string name="stats_image_in_pictures">تصویر در پوشهٔ تصاویر ذخیره شد</string>
+  <string name="stats_image_saved">تصویر ذخیره شد</string>
+  <string name="stats_image_save_failed">ذخیرهٔ تصویر ممکن نشد. دوباره تلاش کنید.</string>
+  <string name="share_stats_button">اشتراک‌گذاری آمار</string>
+  <string name="share_stats_unavailable">برای اشتراک‌گذاری آمار، ابتدا به یک سرور متصل شوید.</string>
+  <string name="share_stats_failed">اشتراک‌گذاری تصویر ممکن نشد. دوباره تلاش کنید.</string>
+  <string name="share_stats_download">دریافت برنامه</string>
+  <string name="share_stats_via">اتصال از طریق</string>
+  <string name="share_stats_protocol">پروتکل</string>
+  <string name="share_stats_description">%1$s از طریق %2$s، %3$s، دریافت %4$s، ارسال %5$s، مدت اتصال %6$s</string>
   <string name="stats_total">کل تبادل داده</string>
   <string name="stats_traffic">ترافیک</string>
   <string name="stats_second">در هر ثانیه</string>

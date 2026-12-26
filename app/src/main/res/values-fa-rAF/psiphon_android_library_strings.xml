@@ -20,7 +20,6 @@
   <string name="UpgradeManager.UpgradePromptTitle">ارتقاع Psiphon</string>
   <!--Do not translate or transliterate "Psiphon"-->
   <string name="UpgradeManager.UpgradePromptMessage">ارتقاع Psiphon آماده نصب است.</string>
-  <string name="connected_elapsed_time">متصل شد: %s</string>
   <string name="disconnected">اتصال قطع شد</string>
   <string name="label_sent">ارسال شد</string>
   <string name="label_received">دریافت شد</string>
@@ -235,8 +234,6 @@
   <string name="cdnFrontingCustomSniPreferenceSummaryConfigured">SNI در حال استفاده: %1$s</string>
   <string name="cdnFrontingCustomSniPreferenceSummaryConfiguredMultiple">استفاده از %1$d نام میزبان SNI</string>
   <string name="cdnFrontingCustomSniPreferenceSummaryInvalid">هیچ نام میزبان معتبری پیدا نشد؛ فهرست SNI نادیده گرفته می‌شود</string>
-  <string name="autoOpenHomepagePreferenceTitle">باز کردن وب‌سایت پس از اتصال</string>
-  <string name="autoOpenHomepagePreferenceSummary">پس از اتصال تونل، وب‌سایت اتصال به‌صورت خودکار باز شود</string>
   <string name="beastModePreferenceTitle">حالت قدرتمند</string>
   <string name="beastModePreferenceSummaryOn">اتصال تهاجمی: همه پروتکل‌ها را روی هر سرور امتحان می‌کند</string>
   <string name="beastModePreferenceSummaryOff">اتصال عادی: پروتکل‌ها را به‌صورت تصادفی برای هر سرور انتخاب می‌کند</string>

@@ -63,7 +63,7 @@
                     android:textColor="@color/home_text"
                     android:textSize="18sp" />
 
-                <!-- Client version, kept quiet: "v453" right after the name. -->
+                <!-- Android app version follows the name. -->
                 <TextView
                     android:id="@+id/toolbarVersion"
                     android:layout_width="wrap_content"

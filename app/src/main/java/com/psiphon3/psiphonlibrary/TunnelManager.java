@@ -33,7 +33,6 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
-import android.net.Uri;
 import android.net.VpnService;
 import android.net.VpnService.Builder;
 import android.os.Build;
@@ -52,7 +51,6 @@ import androidx.core.content.ContextCompat;
 import androidx.core.content.PermissionChecker;
 
 import com.jakewharton.rxrelay2.PublishRelay;
-import com.psiphon3.BuildConfig;
 import com.psiphon3.Location;
 import com.psiphon3.PackageHelper;
 import com.psiphon3.PsiphonCrashService;
@@ -83,7 +81,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import ca.psiphon.PsiphonTunnel;
-import io.reactivex.Completable;
 import io.reactivex.Observable;
 import io.reactivex.Single;
 import io.reactivex.android.schedulers.AndroidSchedulers;
@@ -116,7 +113,6 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
     }
 
     public static final String INTENT_ACTION_VIEW = "ACTION_VIEW";
-    public static final String INTENT_ACTION_HANDSHAKE = "com.psiphon3.psiphonlibrary.TunnelManager.HANDSHAKE";
     public static final String INTENT_ACTION_SELECTED_REGION_NOT_AVAILABLE = "com.psiphon3.psiphonlibrary.TunnelManager.SELECTED_REGION_NOT_AVAILABLE";
     public static final String INTENT_ACTION_VPN_REVOKED = "com.psiphon3.psiphonlibrary.TunnelManager.INTENT_ACTION_VPN_REVOKED";
     public static final String INTENT_ACTION_STOP_TUNNEL = "com.psiphon3.psiphonlibrary.TunnelManager.ACTION_STOP_TUNNEL";
@@ -131,9 +127,6 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
     public static final String DATA_TUNNEL_STATE_LISTENING_LOCAL_HTTP_PROXY_PORT = "listeningLocalHttpProxyPort";
     static final String DATA_TUNNEL_STATE_CLIENT_REGION = "clientRegion";
     static final String DATA_TUNNEL_STATE_SPONSOR_ID = "sponsorId";
-    public static final String DATA_TUNNEL_STATE_HOME_PAGES = "homePages";
-    public static final String DATA_TUNNEL_STATE_VPN_MODE = "vpnMode";
-    public static final String DATA_TUNNEL_STATE_VPN_APPS = "vpnApps";
     static final String DATA_TRANSFER_STATS_CONNECTED_TIME = "dataTransferStatsConnectedTime";
     static final String DATA_TRANSFER_STATS_TOTAL_BYTES_SENT = "dataTransferStatsTotalBytesSent";
     static final String DATA_TRANSFER_STATS_TOTAL_BYTES_RECEIVED = "dataTransferStatsTotalBytesReceived";
@@ -142,7 +135,6 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
     static final String DATA_TRANSFER_STATS_FAST_BUCKETS = "dataTransferStatsFastBuckets";
     static final String DATA_TRANSFER_STATS_FAST_BUCKETS_LAST_START_TIME = "dataTransferStatsFastBucketsLastStartTime";
     public static final String DATA_UNSAFE_TRAFFIC_SUBJECTS_LIST = "dataUnsafeTrafficSubjects";
-    public static final String DATA_UNSAFE_TRAFFIC_ACTION_URLS_LIST = "dataUnsafeTrafficActionUrls";
     public static final String DATA_NFC_CONNECTION_INFO_EXCHANGE = "dataNfcConnectionInfoExchange";
     static final String DATA_TUNNEL_STATE_SHARE_PROXY_ON_NETWORK = "shareProxyOnNetwork";
 
@@ -189,8 +181,7 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
         m_tunnelState.shareProxyOnNetwork = config.shareProxyOnNetwork;
     }
 
-    // Shared tunnel state, sent to the client in the HANDSHAKE
-    // intent and in the MSG_TUNNEL_CONNECTION_STATE service message.
+    // Shared tunnel state sent to bound clients in TUNNEL_CONNECTION_STATE.
     public static class State {
         boolean isRunning = false;
         TunnelState.ConnectionData.NetworkConnectionState networkConnectionState =
@@ -199,9 +190,6 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
         int listeningLocalHttpProxyPort = 0;
         String clientRegion = "";
         String sponsorId = "";
-        ArrayList<String> homePages = new ArrayList<>();
-        VpnAppsUtils.VpnAppsExclusionSetting vpnMode = VpnAppsUtils.VpnAppsExclusionSetting.ALL_APPS;
-        ArrayList<String> vpnApps = new ArrayList<>();
         boolean shareProxyOnNetwork = false;
 
         boolean isConnected() {
@@ -232,7 +220,6 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
 
     private PublishRelay<TunnelState.ConnectionData.NetworkConnectionState> m_networkConnectionStatePublishRelay = PublishRelay.create();
     private final PublishRelay<Boolean> m_isRoutingThroughTunnelPublishRelay = PublishRelay.create();
-    private PublishRelay<Object> m_newClientPublishRelay = PublishRelay.create();
     private CompositeDisposable m_compositeDisposable = new CompositeDisposable();
     private VpnAppsUtils.VpnAppsExclusionSetting vpnAppsExclusionSetting = VpnAppsUtils.VpnAppsExclusionSetting.ALL_APPS;
     private int vpnAppsExclusionCount = 0;
@@ -338,34 +325,18 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
         return m_incomingMessenger.getBinder();
     }
 
-    // Sends handshake intent and tunnel state updates to the client Activity,
-    // also updates service notification.
+    // Publish connection state only after VPN routing is ready.
     private Disposable connectionStatusUpdaterDisposable() {
         return connectionObservable()
                 .switchMap(pair -> {
                     TunnelState.ConnectionData.NetworkConnectionState networkConnectionState = pair.first;
                     boolean isRoutingThroughTunnel = pair.second;
 
-                    // The tunnel is connected but we are not routing traffic through the tunnel yet,
-                    // check we need to send a landing page intent.
+                    // Routing never depends on the UI or a landing page.
                     if (networkConnectionState == TunnelState.ConnectionData.NetworkConnectionState.CONNECTED && !isRoutingThroughTunnel) {
-                        if (m_tunnelState.homePages != null && m_tunnelState.homePages.size() != 0) {
-                            if (canSendIntentToActivity()) {
-                                m_vpnManager.routeThroughTunnel(m_tunnel.getLocalSocksProxyPort());
-                                sendHandshakeIntent();
-                                m_isRoutingThroughTunnelPublishRelay.accept(Boolean.TRUE);
-                                // Do not emit downstream if we are just started routing.
-                                return Observable.empty();
-                            }
-                            // Emit CONNECTING and start waiting for an activity to bind
-                            return waitSendIntentAndRouteThroughTunnelCompletable(this::sendHandshakeIntent)
-                                    .<TunnelState.ConnectionData.NetworkConnectionState>toObservable()
-                                    .startWith(TunnelState.ConnectionData.NetworkConnectionState.CONNECTING);
-                        }
-                        // No intents to send, just route through tunnel.
                         m_vpnManager.routeThroughTunnel(m_tunnel.getLocalSocksProxyPort());
                         m_isRoutingThroughTunnelPublishRelay.accept(Boolean.TRUE);
-                        // Do not emit downstream if we are just started routing.
+                        // The routing update will emit the connected state.
                         return Observable.empty();
                     }
                     return Observable.just(networkConnectionState);
@@ -373,60 +344,16 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
                 .distinctUntilChanged()
                 .doOnNext(networkConnectionState -> {
                     m_tunnelState.networkConnectionState = networkConnectionState;
-                    sendClientMessage(ServiceToClientMessage.TUNNEL_CONNECTION_STATE.ordinal(), getTunnelStateBundle());
-                    // Don't update notification to CONNECTING, etc., when a stop was commanded.
-                    if (!m_isStopping.get()) {
-                        postServiceNotification(true, networkConnectionState);
+                    // Teardown emits CONNECTING internally. Don't announce a new session to the UI.
+                    if (m_isStopping.get()) return;
+                    if (m_tunnelState.isConnected()) {
+                        // Publish this connection's counters before the UI can share them.
+                        sendClientMessage(ServiceToClientMessage.DATA_TRANSFER_STATS.ordinal(), getDataTransferStatsBundle());
                     }
+                    sendClientMessage(ServiceToClientMessage.TUNNEL_CONNECTION_STATE.ordinal(), getTunnelStateBundle());
+                    postServiceNotification(true, networkConnectionState);
                 })
                 .subscribe();
-    }
-
-    private Completable waitSendIntentAndRouteThroughTunnelCompletable(Runnable runnable) {
-        return m_newClientPublishRelay
-                // Test the activity client(s) again by pinging, block until there's at least one live client
-                .filter(__ -> pingForActivity())
-                .take(1)
-                .ignoreElements()
-                .doOnSubscribe(__ -> showOpenAppToFinishConnectingNotification())
-                .doOnComplete(() -> {
-                    m_vpnManager.routeThroughTunnel(m_tunnel.getLocalSocksProxyPort());
-                    runnable.run();
-                    m_isRoutingThroughTunnelPublishRelay.accept(Boolean.TRUE);
-                })
-                // Cancel "Open Psiphon to keep connecting" when completed or disposed
-                .doFinally(this::cancelOpenAppToFinishConnectingNotification);
-    }
-
-    private boolean canSendIntentToActivity() {
-        return Build.VERSION.SDK_INT < 29 || pingForActivity();
-    }
-
-    private void cancelOpenAppToFinishConnectingNotification() {
-        if (mNotificationManager != null) {
-            mNotificationManager.cancel(R.id.notification_id_open_app_to_keep_connecting);
-        }
-    }
-
-    private void showOpenAppToFinishConnectingNotification() {
-        if (mNotificationManager == null) {
-            return;
-        }
-
-        NotificationCompat.Builder notificationBuilder = new NotificationCompat.Builder(getContext(), NOTIFICATION_SERVER_ALERT_CHANNEL_ID);
-        notificationBuilder
-                .setSmallIcon(R.drawable.ic_psiphon_alert_notification)
-                .setGroup(getContext().getString(R.string.alert_notification_group))
-                .setContentTitle(getContext().getString(R.string.notification_title_action_required))
-                .setContentText(getContext().getString(R.string.notification_text_open_psiphon_to_finish_connecting))
-                .setStyle(new NotificationCompat.BigTextStyle()
-                        .bigText(getContext().getString(R.string.notification_text_open_psiphon_to_finish_connecting)))
-                .setPriority(NotificationCompat.PRIORITY_MAX)
-                .setContentIntent(m_notificationPendingIntent);
-
-        applyStealthToAlert(notificationBuilder);
-
-        mNotificationManager.notify(R.id.notification_id_open_app_to_keep_connecting, notificationBuilder.build());
     }
 
     // Implementation of android.app.Service.onDestroy
@@ -531,7 +458,7 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
         // This comment is copied from MainActivity::HandleCurrentIntent
         //
         // MainActivity is exposed to other apps because it is declared as an entry point activity of the app in the manifest.
-        // For the purpose of handling internal intents, such as handshake, etc., from the tunnel service we have declared a not
+        // For the purpose of handling internal intents from the tunnel service we have declared a not
         // exported activity alias 'com.psiphon3.psiphonlibrary.TunnelIntentsHandler' that should act as a proxy for MainActivity.
         // We expect our own intents have a component set to 'com.psiphon3.psiphonlibrary.TunnelIntentsHandler', all other intents
         // should be ignored.
@@ -920,7 +847,6 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
                             }
                         }
                         manager.mClients.put(msg.replyTo.hashCode(), client);
-                        manager.m_newClientPublishRelay.accept(new Object());
                     }
                     break;
 
@@ -1067,15 +993,6 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
         return false;
     }
 
-    private void sendHandshakeIntent() {
-        PendingIntent handshakePendingIntent = getPendingIntent(m_parentService, INTENT_ACTION_HANDSHAKE, getTunnelStateBundle());
-        try {
-            handshakePendingIntent.send();
-        } catch (PendingIntent.CanceledException e) {
-            MyLog.w("handshakePendingIntent send failed: " + e);
-        }
-    }
-
     private Bundle getTunnelStateBundle() {
         // Update with the latest sponsorId from the tunnel config
         m_tunnelState.sponsorId = m_tunnelConfig != null ? m_tunnelConfig.sponsorId : "";
@@ -1087,9 +1004,6 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
         data.putSerializable(DATA_TUNNEL_STATE_NETWORK_CONNECTION_STATE, m_tunnelState.networkConnectionState);
         data.putString(DATA_TUNNEL_STATE_CLIENT_REGION, m_tunnelState.clientRegion);
         data.putString(DATA_TUNNEL_STATE_SPONSOR_ID, m_tunnelState.sponsorId);
-        data.putStringArrayList(DATA_TUNNEL_STATE_HOME_PAGES, m_tunnelState.homePages);
-        data.putSerializable(DATA_TUNNEL_STATE_VPN_MODE, m_tunnelState.vpnMode);
-        data.putStringArrayList(DATA_TUNNEL_STATE_VPN_APPS, m_tunnelState.vpnApps);
         data.putBoolean(DATA_TUNNEL_STATE_SHARE_PROXY_ON_NETWORK, m_tunnelState.shareProxyOnNetwork);
         return data;
     }
@@ -1208,8 +1122,6 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
 
         MyLog.i(R.string.starting_tunnel, MyLog.Sensitivity.NOT_SENSITIVE);
 
-        m_tunnelState.homePages.clear();
-
         DataTransferStats.getDataTransferStatsForService().startSession();
         sendDataTransferStatsHandler.postDelayed(sendDataTransferStats, sendDataTransferStatsIntervalMs);
 
@@ -1319,11 +1231,7 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
         Context context = getContext();
         PackageManager pm = context.getPackageManager();
 
-        // Reset VPN config state
-        m_tunnelState.vpnApps.clear();
-
         VpnAppsUtils.VpnAppsExclusionSetting vpnMode = VpnAppsUtils.getVpnAppsExclusionMode(context);
-        m_tunnelState.vpnMode = vpnMode;
 
         switch (vpnMode) {
             case ALL_APPS:
@@ -1348,7 +1256,6 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
 
                     try {
                         vpnBuilder.addAllowedApplication(packageId);
-                        m_tunnelState.vpnApps.add(packageId);
                         MyLog.i(R.string.individual_app_included, MyLog.Sensitivity.SENSITIVE_FORMAT_ARGS, packageId);
                     } catch (PackageManager.NameNotFoundException e) {
                         iterator.remove();
@@ -1370,7 +1277,6 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
                         if (shouldAlwaysIncludeInVpn(pm, packageId)) {
                             try {
                                 vpnBuilder.addAllowedApplication(packageId);
-                                m_tunnelState.vpnApps.add(packageId);
                                 // Output the package name of the app that is included by default; do not update the count
                                 MyLog.i(R.string.individual_app_included, MyLog.Sensitivity.SENSITIVE_FORMAT_ARGS,
                                         packageId);
@@ -1387,7 +1293,6 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
                     // and log a warning if it is not (should never happen)
                     try {
                         vpnBuilder.addAllowedApplication(context.getPackageName());
-                        m_tunnelState.vpnApps.add(context.getPackageName());
                         MyLog.i(R.string.individual_app_included, MyLog.Sensitivity.SENSITIVE_FORMAT_ARGS,
                                 context.getPackageName());
                     } catch (PackageManager.NameNotFoundException e) {
@@ -1419,7 +1324,6 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
 
                     try {
                         vpnBuilder.addDisallowedApplication(packageId);
-                        m_tunnelState.vpnApps.add(packageId);
                         MyLog.i(R.string.individual_app_excluded, MyLog.Sensitivity.SENSITIVE_FORMAT_ARGS,
                                 packageId);
                     } catch (PackageManager.NameNotFoundException e) {
@@ -1443,7 +1347,6 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
                         if (shouldAlwaysExcludeFromVpn(pm, packageId)) {
                             try {
                                 vpnBuilder.addDisallowedApplication(packageId);
-                                m_tunnelState.vpnApps.add(packageId);
                                 // Output the package name of the app that is excluded by default; do not update the count
                                 MyLog.i(R.string.individual_app_excluded, MyLog.Sensitivity.SENSITIVE_FORMAT_ARGS,
                                         packageId);
@@ -1473,15 +1376,10 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
                 if (managedExcludedApps.isEmpty()) {
                     MyLog.i(R.string.no_apps_excluded, MyLog.Sensitivity.SENSITIVE_FORMAT_ARGS);
                 } else {
-                    // Update tunnel state mode for accurate IPC data (app tunneling decisions)
-                    // but keep vpnAppsExclusionSetting as ALL_APPS for UI (notifications show "tunneling all apps")
-                    m_tunnelState.vpnMode = VpnAppsUtils.VpnAppsExclusionSetting.EXCLUDE_APPS;
-
                     for (String packageId : managedExcludedApps) {
                         if (shouldAlwaysExcludeFromVpn(pm, packageId)) {
                             try {
                                 vpnBuilder.addDisallowedApplication(packageId);
-                                m_tunnelState.vpnApps.add(packageId);
                                 // Output the package name of the app that is excluded
                                 MyLog.i(R.string.individual_app_excluded, MyLog.Sensitivity.SENSITIVE_FORMAT_ARGS,
                                         packageId);
@@ -2629,7 +2527,6 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
                 m_networkConnectionStatePublishRelay.accept(TunnelState.ConnectionData.NetworkConnectionState.CONNECTING);
                 new ServerHistoryStore(getContext()).clearCurrent();
                 DataTransferStats.getDataTransferStatsForService().stop();
-                m_tunnelState.homePages.clear();
 
                 // Do not log "Connecting" if tunnel is stopping
                 if (!m_isStopping.get()) {
@@ -2725,52 +2622,9 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
         return getContext().getString(R.string.conduit_timeout_10min);
     }
 
-    private String getClientVersion() {
-        // Prefer compile-time constant for robustness.
-        String vn = BuildConfig.VERSION_NAME;
-        if (vn != null && !vn.isEmpty()) return vn;
-
-        try {
-            PackageManager pm = m_parentService.getPackageManager();
-            String pkg = m_parentService.getPackageName();
-            PackageInfo pi;
-            if (Build.VERSION.SDK_INT >= 33) {
-                pi = pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(0));
-            } else {
-                pi = pm.getPackageInfo(pkg, 0);
-            }
-            return pi.versionName != null ? pi.versionName : EmbeddedValues.CLIENT_VERSION;
-        } catch (Exception e) {
-            return EmbeddedValues.CLIENT_VERSION;
-        }
-    }
-
-    private String addClientVersionToUrl(String url) {
-        try {
-            Uri uri = Uri.parse(url);
-            return uri.buildUpon()
-                    .appendQueryParameter("client_version", getClientVersion())
-                    .toString();
-        } catch (Exception e) {
-            MyLog.w("Failed to add client_version to URL: " + e.getMessage());
-            return url;
-        }
-    }
-
     @Override
     public void onHomepage(final String url) {
-        m_Handler.post(new Runnable() {
-            @Override
-            public void run() {
-                String modifiedUrl = addClientVersionToUrl(url);
-                for (String homePage : m_tunnelState.homePages) {
-                    if (homePage.equals(modifiedUrl)) {
-                        return;
-                    }
-                }
-                m_tunnelState.homePages.add(modifiedUrl);
-            }
-        });
+        // Ignore all tunnel-supplied landing pages, including external browser links.
     }
 
     @Override
@@ -2850,7 +2704,7 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
             if (Utils.getUnsafeTrafficAlertsOptInState(context)) {
                 // Display unsafe traffic alert notification
                 m_Handler.post(() -> {
-                    // Create a bundle with action urls to add to the notification's pending intent
+                    // Keep alert subjects as plain text. Never forward server-supplied links.
                     final Bundle unsafeTrafficAlertExtras = new Bundle();
                     // Add the subject to the subjects list, but limit the size
                     if (!unsafeTrafficSubjects.contains(subject)) {
@@ -2860,7 +2714,6 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
                         unsafeTrafficSubjects.add(subject);
                     }
                     unsafeTrafficAlertExtras.putStringArrayList(DATA_UNSAFE_TRAFFIC_SUBJECTS_LIST, new ArrayList<>(unsafeTrafficSubjects));
-                    unsafeTrafficAlertExtras.putStringArrayList(DATA_UNSAFE_TRAFFIC_ACTION_URLS_LIST, new ArrayList<>(actionURLs));
 
                     // TODO: use a different notification icon for unsafe traffic alerts?
                     String notificationMessage = context.getString(R.string.unsafe_traffic_alert_notification_message);

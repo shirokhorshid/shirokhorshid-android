@@ -37,7 +37,6 @@ cog.outl('public static final String FEEDBACK_DIAGNOSTIC_INFO_UPLOAD_URLS_JSON =
 cog.outl('public static final String PROXIED_WEB_APP_HTTP_AUTH_USERNAME = "%s";' % utils.get_embedded_value(buildname, 'PROXIED_WEB_APP_HTTP_AUTH_USERNAME'))
 cog.outl('public static final String PROXIED_WEB_APP_HTTP_AUTH_PASSWORD = "%s";' % utils.get_embedded_value(buildname, 'PROXIED_WEB_APP_HTTP_AUTH_PASSWORD'))
 cog.outl('public static final boolean IS_PLAY_STORE_BUILD = %s;' % ('true' if utils.get_embedded_value(buildname, 'IS_PLAY_STORE_BUILD') else 'false'))
-cog.outl('public static final String HOME_TAB_URL_EXCLUSIONS[] = {"%s"};' % utils.get_embedded_value(buildname, 'HOME_TAB_URL_EXCLUSIONS'))
 cog.outl('public static final String PROPAGATION_CHANNEL_ID = "%s";' % utils.get_embedded_value(buildname, 'PROPAGATION_CHANNEL_ID'))
 cog.outl('public static final String REMOTE_SERVER_LIST_URLS_JSON = "%s";' % utils.get_embedded_value(buildname, 'REMOTE_SERVER_LIST_URLS_JSON'))
 cog.outl('public static final String OBFUSCATED_SERVER_LIST_ROOT_URLS_JSON = "%s";' % utils.get_embedded_value(buildname, 'OBFUSCATED_SERVER_LIST_ROOT_URLS_JSON'))
@@ -66,7 +65,6 @@ cog.outl('public static String DATA_COLLECTION_INFO_URL = "%s";' % utils.get_emb
 
     public static final boolean IS_PLAY_STORE_BUILD = false;
 
-    public static final String[] HOME_TAB_URL_EXCLUSIONS = {""};
 
     // These values are used when uploading diagnostic info
     public static final String FEEDBACK_ENCRYPTION_PUBLIC_KEY = "";

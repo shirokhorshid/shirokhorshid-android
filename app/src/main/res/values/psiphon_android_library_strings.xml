@@ -21,7 +21,6 @@
     <string name="UpgradeManager.UpgradePromptTitle">Shir o Khorshid Upgrade</string>
     <!-- Do not translate or transliterate "Psiphon" -->
     <string name="UpgradeManager.UpgradePromptMessage">An upgrade for Shir o Khorshid is ready to be installed.</string>
-    <string name="connected_elapsed_time">Connected: %s</string>
     <string name="disconnected">Disconnected</string>
     <string name="label_sent">Sent</string>
     <string name="label_received">Received</string>
@@ -254,8 +253,6 @@
     <string name="preference_summary_custom_proxy">Custom proxy</string>
     <string name="preference_summary_system_proxy">System proxy</string>
     <string name="disableTimeoutsPreferenceTitle">Disable timeouts</string>
-    <string name="autoOpenHomepagePreferenceTitle">Open website after connecting</string>
-    <string name="autoOpenHomepagePreferenceSummary">Automatically open the connection website when the tunnel connects</string>
     <string name="downloadWiFiOnlyPreferenceTitle">Wi-Fi only</string>
 
     <string name="unsafeTrafficAlertsOptInPreferenceTitle">Show MalAware alerts</string>

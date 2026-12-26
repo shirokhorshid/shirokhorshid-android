@@ -28,7 +28,7 @@ public class StatisticsTabFragment extends Fragment {
     private RadioGroup range;
     private TransferDialView dial;
     private TrafficChartView chart;
-    private TextView transferred, received, sent, status, interval, start, empty;
+    private TextView transferred, received, sent, status, duration, interval, start, empty;
     private int state = R.string.home_state_off;
 
     public StatisticsTabFragment() {
@@ -43,7 +43,8 @@ public class StatisticsTabFragment extends Fragment {
         transferred = view.findViewById(R.id.totalTransferred);
         received = view.findViewById(R.id.totalReceived);
         sent = view.findViewById(R.id.totalSent);
-        status = view.findViewById(R.id.elapsedConnectionTime);
+        status = view.findViewById(R.id.statsConnectionStatus);
+        duration = view.findViewById(R.id.elapsedConnectionTime);
         interval = view.findViewById(R.id.statsInterval);
         start = view.findViewById(R.id.statsStart);
         empty = view.findViewById(R.id.emptyTraffic);
@@ -96,17 +97,17 @@ public class StatisticsTabFragment extends Fragment {
         boolean connected = state == R.string.home_state_connected;
         status.setTextColor(ContextCompat.getColor(requireContext(),
                 connected ? R.color.home_green : R.color.home_text2));
-        if (connected) {
-            long elapsed = stats.getElapsedTime();
+        status.setText(state);
+        long elapsed = connected ? stats.getElapsedTime() : stats.getSampleDuration();
+        boolean showDuration = connected || (state == R.string.home_state_off && elapsed > 0);
+        duration.setVisibility(showDuration ? View.VISIBLE : View.GONE);
+        if (showDuration) {
             long seconds = TimeUnit.MILLISECONDS.toSeconds(elapsed);
-            String duration = String.format(Locale.getDefault(), "%02d:%02d:%02d",
+            String timer = String.format(Locale.getDefault(), "%02d:%02d:%02d",
                     seconds / 3600, seconds / 60 % 60, seconds % 60);
-            status.setText(getString(R.string.stats_connected, duration));
-            status.setContentDescription(getString(R.string.connected_elapsed_time,
+            duration.setText(getString(R.string.stats_duration_value, timer));
+            duration.setContentDescription(getString(R.string.stats_duration_value,
                     Utils.elapsedTimeToDisplay(elapsed)));
-        } else {
-            status.setText(state);
-            status.setContentDescription(null);
         }
         updateChart();
     }
@@ -144,7 +145,7 @@ public class StatisticsTabFragment extends Fragment {
         range = null;
         chart = null;
         dial = null;
-        transferred = received = sent = status = interval = start = empty = null;
+        transferred = received = sent = status = duration = interval = start = empty = null;
         super.onDestroyView();
     }
 
