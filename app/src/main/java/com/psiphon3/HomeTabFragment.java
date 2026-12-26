@@ -122,7 +122,7 @@ public class HomeTabFragment extends Fragment {
     private TextView cardLabel;
     private View serverChip;
     private View serverBolt;
-    private TextView serverRegion;
+    private ImageView serverFlag;
     private TextView serverName;
     // The server row doubles as the region picker while not connected.
     private View serverRow;
@@ -185,7 +185,7 @@ public class HomeTabFragment extends Fragment {
         cardLabel = view.findViewById(R.id.homeCardLabel);
         serverChip = view.findViewById(R.id.homeServerChip);
         serverBolt = view.findViewById(R.id.homeServerBolt);
-        serverRegion = view.findViewById(R.id.homeServerRegion);
+        serverFlag = view.findViewById(R.id.homeServerFlag);
         serverName = view.findViewById(R.id.homeServerName);
         serverRow = view.findViewById(R.id.homeServerRow);
         regionChange = view.findViewById(R.id.homeRegionChange);
@@ -564,7 +564,7 @@ public class HomeTabFragment extends Fragment {
         }
         serverChip.setBackgroundResource(R.drawable.bg_home_chip_gold);
         serverBolt.setVisibility(View.VISIBLE);
-        serverRegion.setVisibility(View.GONE);
+        serverFlag.setVisibility(View.GONE);
         serverName.setText(R.string.home_best_performance);
         int pinned = ServerHistoryStore.pinned(all).size();
         if (pinned > 0) {
@@ -575,10 +575,11 @@ public class HomeTabFragment extends Fragment {
     }
 
     private void showRegionChip(String region) {
-        serverChip.setBackgroundResource(R.drawable.bg_home_chip);
+        int flag = ServerUi.flag(region);
+        serverChip.setBackgroundResource(flag == R.drawable.flag_unknown ? R.drawable.bg_home_chip : 0);
         serverBolt.setVisibility(View.GONE);
-        serverRegion.setVisibility(View.VISIBLE);
-        serverRegion.setText(region.toUpperCase(Locale.US));
+        serverFlag.setImageResource(flag);
+        serverFlag.setVisibility(View.VISIBLE);
     }
 
     /** Connected through a known server. Returns true when that server is avoided. */
@@ -591,13 +592,10 @@ public class HomeTabFragment extends Fragment {
             avoidUndoSnapshot = null;
         }
 
+        showRegionChip(region);
         if (TextUtils.isEmpty(region)) {
-            serverChip.setBackgroundResource(R.drawable.bg_home_chip);
-            serverBolt.setVisibility(View.GONE);
-            serverRegion.setVisibility(View.GONE);
             serverName.setText(ServerUi.code(current.code));
         } else {
-            showRegionChip(region);
             serverName.setText(RegionListPreference.getRegionName(context, region));
         }
 

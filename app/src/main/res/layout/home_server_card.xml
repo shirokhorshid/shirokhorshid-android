@@ -87,17 +87,13 @@
                 app:srcCompat="@drawable/ic_home_bolt"
                 app:tint="@color/home_gold" />
 
-            <TextView
-                android:id="@+id/homeServerRegion"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+            <ImageView
+                android:id="@+id/homeServerFlag"
+                android:layout_width="31.5dp"
+                android:layout_height="22.5dp"
                 android:layout_gravity="center"
-                android:fontFamily="sans-serif-medium"
                 android:importantForAccessibility="no"
-                android:letterSpacing="0.03"
-                android:textColor="@color/home_text2"
-                android:textDirection="ltr"
-                android:textSize="12sp"
+                android:scaleType="fitCenter"
                 android:visibility="gone" />
         </FrameLayout>
 
