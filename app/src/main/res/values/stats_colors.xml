@@ -1,11 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Statistics tab chart colours. Received is gold, sent is muted grey;
-         green is reserved for "Connected". -->
     <color name="stats_received_line">@color/home_gold</color>
-    <!-- gold at 14% -->
-    <color name="stats_received_fill">#24E3B23C</color>
-    <color name="stats_sent_line">@color/home_text2</color>
-    <!-- home_text2 at 10% -->
-    <color name="stats_sent_fill">#1A9D9B96</color>
+    <color name="stats_sent_line">#B9C5D2</color>
 </resources>

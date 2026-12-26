@@ -1,0 +1,4 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/home_bg" />
+    <corners android:radius="32dp" />
+</shape>

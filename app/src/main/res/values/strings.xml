@@ -322,6 +322,17 @@
     <string name="home_duration_min">%d min</string>
     <string name="home_duration_h_min">%1$d h %2$d min</string>
     <string name="home_stats_description">Connected for %1$s, sent %2$s, received %3$s</string>
-    <string name="stats_caption_24h">Last 24 hours, per 5 minutes</string>
-    <string name="stats_caption_5min">Last 5 minutes, per second</string>
+    <string name="stats_connected">Connected · %1$s</string>
+    <string name="stats_total">Total transferred</string>
+    <string name="stats_traffic">Traffic</string>
+    <string name="stats_second">Per second</string>
+    <string name="stats_interval">Per 5 minutes</string>
+    <string name="stats_five_minutes">5 min</string>
+    <string name="stats_day">24 h</string>
+    <string name="stats_start_recent">5 min ago</string>
+    <string name="stats_start_day">24 h ago</string>
+    <string name="stats_now">Now</string>
+    <string name="stats_empty">No traffic in this period</string>
+    <string name="stats_offline">Connect to see traffic</string>
+    <string name="stats_peaks">Peak received %1$s, peak sent %2$s</string>
 </resources>

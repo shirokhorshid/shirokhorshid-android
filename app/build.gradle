@@ -354,7 +354,6 @@ android {
 
 dependencies {
     implementation files('libs/jackson-core-2.2.0.jar')
-    implementation files('libs/achartengine-1.0.0.jar')
     implementation files('libs/snakeyaml-1.10-android.jar')
     implementation files('libs/ca.psiphon.aar')
     // The .so are rebuilt for 16 KB page alignment by scripts/build-jndcrash-aar.sh;
