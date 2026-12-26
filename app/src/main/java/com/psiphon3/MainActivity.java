@@ -25,7 +25,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.drawable.AnimationDrawable;
 import android.net.Uri;
 import android.nfc.NfcAdapter;
 import android.nfc.cardemulation.CardEmulation;
@@ -44,8 +43,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.ProgressBar;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -56,6 +54,8 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.PermissionChecker;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentPagerAdapter;
@@ -63,9 +63,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.viewpager.widget.ViewPager;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
-import com.google.android.material.tabs.TabLayout;
 import com.psiphon3.VpnRulesHelper;
-import com.psiphon3.log.LoggingContentProvider;
 import com.psiphon3.log.LogsMaintenanceWorker;
 import com.psiphon3.psiphonlibrary.DisguiseManager;
 import com.psiphon3.psiphonlibrary.EmbeddedValues;
@@ -101,15 +99,18 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
 
     private static final String CURRENT_TAB = "currentTab";
     private final CompositeDisposable compositeDisposable = new CompositeDisposable();
-    private Button toggleButton;
-    private ProgressBar connectionProgressBar;
-    private ViewGroup connectionWaitingNetworkIndicator;
-    private Button openBrowserButton;
     private MainActivityViewModel viewModel;
     private Toast invalidProxySettingsToast;
     private AppPreferences multiProcessPreferences;
     private ViewPager viewPager;
-    private PsiphonTabLayout tabLayout;
+    // Bottom bar items, in pager order. Tags match selectTabByTag().
+    private static final String[] TAB_TAGS = {"home", "statistics", "settings", "logs"};
+    private View[] navItems;
+    private View mainWash;
+    private MenuItem openBrowserItem;
+    // Last state seen, so the menu can be rebuilt with the right browser item state.
+    @Nullable
+    private TunnelState lastTunnelState;
     private AlertDialog upstreamProxyErrorAlertDialog;
     private MenuItem psiphonBumpHelpItem;
     private FloatingActionButton helpConnectFab;
@@ -126,11 +127,14 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
     public boolean onCreateOptionsMenu(Menu menu) {
         super.onCreateOptionsMenu(menu);
         getMenuInflater().inflate(R.menu.activity_main, menu);
-        // Set up version label in the action bar — hidden for cleaner UI
-        TextView versionLabel = menu.getItem(1).getActionView().findViewById(R.id.toolbar_version_label);
-        versionLabel.setVisibility(View.GONE);
+        openBrowserItem = menu.findItem(R.id.menu_open_browser);
+        openBrowserItem.setOnMenuItemClickListener(item -> {
+            openBrowser();
+            return true;
+        });
+        updateOpenBrowserItem();
         // Psiphon Bump
-        psiphonBumpHelpItem = menu.getItem(0);
+        psiphonBumpHelpItem = menu.findItem(R.id.menu_psiphon_bump);
         // Set up "Can Help" item state in the action bar
         updatePsiphonBumpHelpMenuItem(psiphonBumpHelpState);
         return true;
@@ -186,6 +190,11 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
         setContentView(R.layout.main_activity);
 
         helpConnectFab = findViewById(R.id.help_connect_fab);
+        // Follow the Home card wherever layout or scrolling puts it. setTranslationY doesn't
+        // request a layout, so this doesn't loop. The window's observer lives as long as we do.
+        android.view.ViewTreeObserver fabObserver = getWindow().getDecorView().getViewTreeObserver();
+        fabObserver.addOnGlobalLayoutListener(this::positionHelpConnectFab);
+        fabObserver.addOnScrollChangedListener(this::positionHelpConnectFab);
 
         EmbeddedValues.initialize(getApplicationContext());
 
@@ -215,53 +224,36 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
         toolbarVersion.setContentDescription(
                 getString(R.string.client_version, EmbeddedValues.CLIENT_VERSION));
 
-        toggleButton = findViewById(R.id.toggleButton);
-        connectionProgressBar = findViewById(R.id.connectionProgressBar);
-        connectionWaitingNetworkIndicator = findViewById(R.id.connectionWaitingNetworkIndicator);
-        ((AnimationDrawable) connectionWaitingNetworkIndicator.getBackground()).start();
-        openBrowserButton = findViewById(R.id.openBrowserButton);
-        configureClearLogsButton();
-        toggleButton.setOnClickListener(v ->
-                compositeDisposable.add(getTunnelServiceInteractor().tunnelStateFlowable()
-                        .filter(state -> !state.isUnknown())
-                        .take(1)
-                        .doOnNext(state -> {
-                            if (state.isRunning()) {
-                                getTunnelServiceInteractor().stopTunnelService();
-                            } else {
-                                startTunnel();
-                            }
-                        })
-                        .subscribe()));
-        tabLayout = findViewById(R.id.main_activity_tablayout);
-        tabLayout.addTab(tabLayout.newTab().setTag("home").setText(R.string.home_tab_name));
-        tabLayout.addTab(tabLayout.newTab().setTag("statistics").setText(R.string.statistics_tab_name));
-        tabLayout.addTab(tabLayout.newTab().setTag("settings").setText(R.string.settings_tab_name));
-        tabLayout.addTab(tabLayout.newTab().setTag("logs").setText(R.string.logs_tab_name));
-        PageAdapter pageAdapter = new PageAdapter(getSupportFragmentManager(), tabLayout.getTabCount());
+        mainWash = findViewById(R.id.main_wash);
+        styleSystemBars();
+
+        navItems = new View[]{
+                findViewById(R.id.nav_home),
+                findViewById(R.id.nav_stats),
+                findViewById(R.id.nav_options),
+                findViewById(R.id.nav_logs)};
+        PageAdapter pageAdapter = new PageAdapter(getSupportFragmentManager(), navItems.length);
 
         viewPager = findViewById(R.id.tabs_view_pager);
         // Try and keep all pages of the view pager loaded. For 4 tabs in total the off screen pages
         // max is 3.
         viewPager.setOffscreenPageLimit(3);
         viewPager.setAdapter(pageAdapter);
-        viewPager.addOnPageChangeListener(new TabLayout.TabLayoutOnPageChangeListener(tabLayout));
-        tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+        for (int i = 0; i < navItems.length; i++) {
+            final int position = i;
+            navItems[i].setOnClickListener(v -> viewPager.setCurrentItem(position, false));
+        }
+        // Swipes and taps both land here: keep the bar and the remembered tab in step.
+        viewPager.addOnPageChangeListener(new ViewPager.SimpleOnPageChangeListener() {
             @Override
-            public void onTabSelected(TabLayout.Tab tab) {
-                int tabPosition = tab.getPosition();
-                viewPager.setCurrentItem(tab.getPosition());
-                multiProcessPreferences.put(CURRENT_TAB, tabPosition);
-            }
-
-            @Override
-            public void onTabUnselected(TabLayout.Tab tab) {
-            }
-
-            @Override
-            public void onTabReselected(TabLayout.Tab tab) {
+            public void onPageSelected(int position) {
+                selectNavItem(position);
+                multiProcessPreferences.put(CURRENT_TAB, position);
+                positionHelpConnectFab();
+                updateWash();
             }
         });
+        selectNavItem(0);
 
         // Switch to last tab when view pager is ready
         viewPager.post(() ->
@@ -539,68 +531,144 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
     }
 
     private void updateServiceStateUI(final TunnelState tunnelState) {
-        if (tunnelState.isUnknown()) {
-            configureClearLogsButton();
-            toggleButton.setEnabled(false);
-            toggleButton.setText(getText(R.string.waiting));
-            connectionProgressBar.setVisibility(View.INVISIBLE);
-            connectionWaitingNetworkIndicator.setVisibility(View.INVISIBLE);
-        } else if (tunnelState.isRunning()) {
-            toggleButton.setEnabled(true);
-            toggleButton.setText(getText(R.string.stop));
-            if (tunnelState.connectionData().isConnected()) {
-                configureOpenBrowserButton(tunnelState);
-                connectionProgressBar.setVisibility(View.INVISIBLE);
-                connectionWaitingNetworkIndicator.setVisibility(View.INVISIBLE);
-            } else {
-                configureClearLogsButton();
-                boolean waitingForNetwork =
-                        tunnelState.connectionData().networkConnectionState() ==
-                                TunnelState.ConnectionData.NetworkConnectionState.WAITING_FOR_NETWORK;
-                connectionWaitingNetworkIndicator.setVisibility(waitingForNetwork ? View.VISIBLE : View.INVISIBLE);
-                connectionProgressBar.setVisibility(waitingForNetwork ? View.INVISIBLE : View.VISIBLE);
-            }
-        } else {
-            // Service not running
-            toggleButton.setText(getText(R.string.start));
-            toggleButton.setEnabled(true);
-            configureClearLogsButton();
-            connectionProgressBar.setVisibility(View.INVISIBLE);
-            connectionWaitingNetworkIndicator.setVisibility(View.INVISIBLE);
+        lastTunnelState = tunnelState;
+        // Top wash: green when connected, gold while connecting, none otherwise.
+        updateWash();
+        updateOpenBrowserItem();
+    }
+
+    private boolean isConnected(@Nullable TunnelState tunnelState) {
+        return tunnelState != null && tunnelState.isRunning()
+                && tunnelState.connectionData().isConnected();
+    }
+
+    private void updateOpenBrowserItem() {
+        if (openBrowserItem != null) {
+            openBrowserItem.setEnabled(isConnected(lastTunnelState));
         }
     }
 
-    private void configureOpenBrowserButton(final TunnelState tunnelState) {
-        openBrowserButton.setText(R.string.open_browser);
-        openBrowserButton.setEnabled(true);
-
+    /** Opens the home page (or just a tunneled browser) while connected. */
+    public void openBrowser() {
+        TunnelState tunnelState = lastTunnelState;
+        if (!isConnected(tunnelState)) {
+            return;
+        }
         ArrayList<String> homePages = tunnelState.connectionData().homePages();
-        final String url;
-        if (homePages != null && homePages.size() > 0) {
-            url = homePages.get(0);
-        } else {
-            url = null;
+        String url = homePages != null && homePages.size() > 0 ? homePages.get(0) : null;
+        VpnAppsUtils.AppTunneledChecker isAppTunneled =
+                VpnAppsUtils.createAppTunneledCheckerFromTunnelState(tunnelState);
+        displayBrowser(this, url, isAppTunneled);
+    }
+
+    /** Starts the tunnel when it is stopped, stops it otherwise (also cancels connecting). */
+    public void toggleTunnel() {
+        // While the service is starting or stopping it reports UNKNOWN; ignore taps until
+        // the next known state so a quick second tap can't undo the first.
+        if (lastTunnelState == null || lastTunnelState.isUnknown()) {
+            return;
         }
-        openBrowserButton.setOnClickListener(view -> {
-            VpnAppsUtils.AppTunneledChecker isAppTunneled =
-                    VpnAppsUtils.createAppTunneledCheckerFromTunnelState(
-                            tunnelState);
-            displayBrowser(this, url, isAppTunneled);
+        compositeDisposable.add(getTunnelServiceInteractor().tunnelStateFlowable()
+                .filter(state -> !state.isUnknown())
+                .take(1)
+                .doOnNext(state -> {
+                    if (state.isRunning()) {
+                        getTunnelServiceInteractor().stopTunnelService();
+                    } else {
+                        startTunnel();
+                    }
+                })
+                .subscribe());
+    }
+
+    private void selectNavItem(int position) {
+        for (int i = 0; i < navItems.length; i++) {
+            boolean selected = i == position;
+            navItems[i].setSelected(selected);
+        }
+        ((ImageView) findViewById(R.id.nav_home_icon)).setImageResource(position == 0
+                ? R.drawable.ic_home_nav_home_filled : R.drawable.ic_home_nav_home);
+    }
+
+    /** The green/gold state wash belongs to Home only; other tabs keep the plain background. */
+    private void updateWash() {
+        if (mainWash == null) {
+            return;
+        }
+        TunnelState state = lastTunnelState;
+        boolean onHome = viewPager == null || viewPager.getCurrentItem() == 0;
+        if (onHome && state != null && state.isRunning()) {
+            mainWash.setBackgroundResource(state.connectionData().isConnected()
+                    ? R.drawable.bg_home_wash_green : R.drawable.bg_home_wash_gold);
+            mainWash.setVisibility(View.VISIBLE);
+        } else {
+            mainWash.setVisibility(View.GONE);
+        }
+    }
+
+    /** Status bar matches the screen; the system nav bar matches the bottom bar. */
+    private void styleSystemBars() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            // Draw behind a transparent status bar so the state wash runs up to the top edge
+            // (Android 15 does this anyway); the insets listener below keeps the
+            // toolbar below it.
+            getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
+            getWindow().getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+            // Pre-15 only: with targetSdk 35, Android 15 ignores this and draws edge to edge,
+            // so the insets listener below extends the bottom bar under the gesture bar.
+            getWindow().setNavigationBarColor(ContextCompat.getColor(this, R.color.home_nav_bg));
+        }
+        // Handle system-bar insets ourselves instead of fitsSystemWindows: the content
+        // keeps the top/side insets, and the bottom bar grows by the bottom inset so the
+        // strip behind the gesture bar is home_nav_bg too.
+        View mainContent = findViewById(R.id.main_content);
+        View bottomBar = findViewById(R.id.main_bottom_bar);
+        final int barHeight = bottomBar.getLayoutParams().height;
+        ViewCompat.setOnApplyWindowInsetsListener(mainContent, (v, insets) -> {
+            androidx.core.graphics.Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(bars.left, bars.top, bars.right, 0);
+            bottomBar.setPadding(0, 0, 0, bars.bottom);
+            android.view.ViewGroup.LayoutParams lp = bottomBar.getLayoutParams();
+            if (lp.height != barHeight + bars.bottom) {
+                lp.height = barHeight + bars.bottom;
+                bottomBar.setLayoutParams(lp);
+            }
+            return WindowInsetsCompat.CONSUMED;
         });
+        ViewCompat.requestApplyInsets(mainContent);
     }
 
-    private void configureClearLogsButton() {
-        openBrowserButton.setText(R.string.clear_logs);
-        openBrowserButton.setEnabled(true);
-        openBrowserButton.setOnClickListener(view -> clearStatusLogs());
-    }
-
-    private void clearStatusLogs() {
-        Uri uri = LoggingContentProvider.CONTENT_URI.buildUpon()
-                .appendPath("status")
-                .appendPath("delete")
-                .build();
-        getContentResolver().delete(uri, null, null);
+    /**
+     * On Home the help FAB floats just above the server card's real on-screen top, so it
+     * never covers the Connect/Cancel button or the "All servers" link, even when Home
+     * scrolls (large fonts, small screens). Re-run on every layout pass and scroll.
+     * On other tabs, or when the card is scrolled below the fold, it sits in the corner.
+     */
+    private void positionHelpConnectFab() {
+        if (helpConnectFab == null || viewPager == null
+                || helpConnectFab.getVisibility() == View.GONE) {
+            return;
+        }
+        float lift = 0;
+        View card = viewPager.getCurrentItem() == 0 ? findViewById(R.id.homeServerCard) : null;
+        View parent = (View) helpConnectFab.getParent();
+        if (card != null && card.isShown() && card.getHeight() > 0 && parent != null) {
+            int[] loc = new int[2];
+            card.getLocationInWindow(loc);
+            int cardTop = loc[1];
+            parent.getLocationInWindow(loc);
+            int fabBottom = loc[1] + helpConnectFab.getBottom();
+            int gap = com.psiphon3.psiphonlibrary.ServerUi.dp(this, 12);
+            if (fabBottom + gap > cardTop) {
+                // Never push the FAB above the top of its container.
+                lift = Math.min(fabBottom + gap - cardTop, helpConnectFab.getTop());
+            }
+        }
+        if (helpConnectFab.getTranslationY() != -lift) {
+            helpConnectFab.setTranslationY(-lift);
+        }
     }
 
     // update NFC UI
@@ -617,6 +685,7 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
                                 tunnelState.connectionData().networkConnectionState() ==
                                         TunnelState.ConnectionData.NetworkConnectionState.WAITING_FOR_NETWORK;
                         helpConnectFab.setVisibility(waitingForNetwork ? View.INVISIBLE : View.VISIBLE);
+                        helpConnectFab.post(this::positionHelpConnectFab);
                         helpConnectFab.setOnClickListener(waitingForNetwork ? null : view -> {
                             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
                                 Intent intent = new Intent(this, PsiphonBumpNfcReaderActivity.class);
@@ -934,13 +1003,9 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
 
     public void selectTabByTag(@NonNull Object tag) {
         viewPager.post(() -> {
-            for (int i = 0; i < tabLayout.getTabCount(); i++) {
-                TabLayout.Tab tab = tabLayout.getTabAt(i);
-                if (tab != null) {
-                    Object tabTag = tabLayout.getTabAt(i).getTag();
-                    if (tag.equals(tabTag)) {
-                        viewPager.setCurrentItem(i, true);
-                    }
+            for (int i = 0; i < TAB_TAGS.length; i++) {
+                if (tag.equals(TAB_TAGS[i])) {
+                    viewPager.setCurrentItem(i, true);
                 }
             }
         });

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bottom sheet: the LAN proxy addresses other devices use while sharing is on. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/home_s1"
+    android:orientation="vertical"
+    android:paddingStart="24dp"
+    android:paddingTop="20dp"
+    android:paddingEnd="24dp"
+    android:paddingBottom="28dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:text="@string/lan_proxy_sharing_active"
+        android:gravity="start"
+        android:textAlignment="viewStart"
+        android:textColor="@color/home_green"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/lanProxyHttpText"
+        style="@style/HomeLanProxyLine"
+        android:layout_marginTop="16dp" />
+
+    <TextView
+        android:id="@+id/lanProxySocksText"
+        style="@style/HomeLanProxyLine" />
+
+    <TextView
+        android:id="@+id/lanProxyUsernameText"
+        style="@style/HomeLanProxyLine"
+        android:layout_marginTop="12dp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/lanProxyPasswordText"
+        style="@style/HomeLanProxyLine"
+        android:visibility="gone" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/lan_proxy_configure_hint"
+        android:gravity="start"
+        android:textAlignment="viewStart"
+        android:textColor="@color/home_text2"
+        android:textSize="13sp" />
+</LinearLayout>

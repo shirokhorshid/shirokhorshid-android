@@ -291,4 +291,32 @@
     <string name="home_server_avoided_fallback">Connected to a server you avoided. Nothing else answered.</string>
     <string name="home_server_switch_now">Switch server now</string>
     <string name="home_server_stop_avoiding">Stop avoiding</string>
+
+    <!-- Home screen redesign -->
+    <string name="home_state_off">Not connected</string>
+    <string name="home_state_connecting">Connecting</string>
+    <string name="home_state_waiting">Waiting for network</string>
+    <string name="home_state_connected">Connected</string>
+    <string name="home_last_connected">Last connected %s</string>
+    <string name="home_trying_servers">Trying servers</string>
+    <string name="home_trying_servers_at_once">Trying servers · %s at once</string>
+    <string name="home_waiting_meta">Connects as soon as the network is back</string>
+    <string name="home_card_connect_to">Connect to</string>
+    <string name="home_card_connecting_to">Connecting to</string>
+    <string name="home_card_connected_through">Connected through</string>
+    <string name="home_all_servers">All servers</string>
+    <string name="home_best_performance">Best performance</string>
+    <string name="home_best_performance_pinned">Pinned servers first · %d pinned</string>
+    <string name="home_best_performance_detail">Fastest server that answers</string>
+    <string name="home_egress_detail">Exit country set in Options</string>
+    <string name="home_connect">Connect</string>
+    <string name="home_cancel">Cancel</string>
+    <string name="home_disconnect">Disconnect</string>
+    <string name="home_exit_ip_check_short">Check</string>
+    <string name="home_exit_ip_retry">Retry</string>
+    <string name="home_sharing_label">Sharing on this network</string>
+    <string name="home_sharing_details">Details</string>
+    <string name="home_duration_min">%d min</string>
+    <string name="home_duration_h_min">%1$d h %2$d min</string>
+    <string name="home_stats_description">Connected for %1$s, sent %2$s, received %3$s</string>
 </resources>

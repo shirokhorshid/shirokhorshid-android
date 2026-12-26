@@ -19,6 +19,7 @@
 
 package com.psiphon3;
 
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -30,6 +31,8 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.psiphon3.log.LoggingContentProvider;
 
 import io.reactivex.disposables.CompositeDisposable;
 
@@ -65,6 +68,8 @@ public class LogsTabFragment extends Fragment {
                 .get(MainActivityViewModel.class);
 
 
+        view.findViewById(R.id.logsClearButton).setOnClickListener(v -> clearStatusLogs());
+
         RecyclerView recyclerView = view.findViewById(R.id.recyclerView);
         LinearLayoutManager layoutManager = new LinearLayoutManager(requireContext());
         layoutManager.setReverseLayout(true);
@@ -90,6 +95,14 @@ public class LogsTabFragment extends Fragment {
         });
     }
 
+
+    private void clearStatusLogs() {
+        Uri uri = LoggingContentProvider.CONTENT_URI.buildUpon()
+                .appendPath("status")
+                .appendPath("delete")
+                .build();
+        requireContext().getContentResolver().delete(uri, null, null);
+    }
 
     @Override
     public void onResume() {

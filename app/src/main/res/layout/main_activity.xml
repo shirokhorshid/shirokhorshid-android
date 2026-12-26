@@ -19,13 +19,23 @@
  *
  -->
 
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Root: the state wash sits behind a transparent toolbar; the bottom bar drives the pager. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:orientation="vertical">
+    android:background="@color/home_bg">
+
+    <View
+        android:id="@+id/main_wash"
+        android:layout_width="match_parent"
+        android:layout_height="320dp"
+        android:background="@drawable/bg_home_wash_green"
+        android:visibility="gone" />
 
     <LinearLayout
+        android:id="@+id/main_content"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
@@ -33,140 +43,238 @@
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/main_toolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:background="?attr/colorPrimary"
-            android:contentInsetStart="0dp"
-            android:contentInsetLeft="0dp"
-            app:contentInsetStart="0dp"
-            app:contentInsetLeft="0dp">
+            android:layout_height="56dp"
+            android:background="@android:color/transparent"
+            app:contentInsetStart="20dp">
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="match_parent"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <ImageView
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginLeft="4dp"
-                    android:src="@mipmap/ic_launcher"
-                    android:contentDescription="@string/app_name" />
-
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginLeft="8dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:singleLine="true"
                     android:text="@string/app_name"
-                    android:textColor="@android:color/white"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                    android:textColor="@color/home_text"
+                    android:textSize="18sp" />
 
-                <Space
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
-
-                <!-- Client version, kept quiet: shown as "v453" before the menu icons. -->
+                <!-- Client version, kept quiet: "v453" right after the name. -->
                 <TextView
                     android:id="@+id/toolbarVersion"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginLeft="8dp"
                     android:layout_marginStart="8dp"
-                    android:layout_marginEnd="4dp"
-                    android:alpha="0.45"
                     android:singleLine="true"
-                    android:textColor="@android:color/white"
+                    android:textColor="@color/home_text3"
                     android:textDirection="ltr"
-                    android:textSize="12sp" />
-
+                    android:textSize="13sp" />
             </LinearLayout>
         </androidx.appcompat.widget.Toolbar>
 
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1.0">
+            android:layout_weight="1">
 
-            <LinearLayout
+            <androidx.viewpager.widget.ViewPager
+                android:id="@+id/tabs_view_pager"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="vertical">
+                android:layout_height="match_parent" />
 
-                <com.psiphon3.PsiphonTabLayout
-                    android:id="@+id/main_activity_tablayout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
-
-                <androidx.viewpager.widget.ViewPager
-                    android:id="@+id/tabs_view_pager"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
-            </LinearLayout>
-
+            <!-- Sits above the bottom bar and clear of the Home card's label row. -->
             <com.google.android.material.floatingactionbutton.FloatingActionButton
                 android:id="@+id/help_connect_fab"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="end|bottom"
-                android:layout_margin="16dp"
-                app:srcCompat="@drawable/ic_nfc_help"
-                app:backgroundTint="@android:color/white"
+                android:layout_marginRight="16dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="16dp"
                 android:tint="@android:color/black"
-                app:maxImageSize="48dp"
-                android:visibility="gone"
                 android:tooltipText="@string/help_connect_fab_tooltip"
-                app:fabSize="normal" />
+                android:visibility="gone"
+                app:backgroundTint="@android:color/white"
+                app:fabSize="normal"
+                app:maxImageSize="48dp"
+                app:srcCompat="@drawable/ic_nfc_help" />
         </FrameLayout>
 
-        <RelativeLayout
+        <LinearLayout
+            android:id="@+id/main_bottom_bar"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="80dp"
+            android:background="@color/home_nav_bg"
+            android:orientation="horizontal">
 
-            <LinearLayout
-                android:id="@+id/buttonPanel"
-                android:layout_width="fill_parent"
+        <LinearLayout
+            android:id="@+id/nav_home"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingTop="12dp">
+
+            <FrameLayout
+                android:layout_width="64dp"
+                android:layout_height="32dp"
+                android:background="@drawable/bg_home_nav_pill"
+                android:duplicateParentState="true">
+
+                <ImageView
+                    android:id="@+id/nav_home_icon"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:duplicateParentState="true"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_home_nav_home"
+                    app:tint="@color/home_nav_icon" />
+            </FrameLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:weightSum="2.0">
+                android:layout_marginTop="4dp"
+                android:duplicateParentState="true"
+                android:fontFamily="sans-serif-medium"
+                android:singleLine="true"
+                android:text="@string/home_tab_name"
+                android:textColor="@color/home_nav_label"
+                android:textSize="12sp" />
+        </LinearLayout>
 
-                <Button
-                    android:id="@+id/toggleButton"
-                    android:layout_width="fill_parent"
-                    android:layout_height="fill_parent"
-                    android:layout_weight="1.0"
-                    android:text="@string/start"
-                    android:textAppearance="?android:attr/textAppearanceSmall" />
+        <LinearLayout
+            android:id="@+id/nav_stats"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingTop="12dp">
 
-                <Button
-                    android:id="@+id/openBrowserButton"
-                    android:layout_width="fill_parent"
-                    android:layout_height="fill_parent"
-                    android:layout_weight="1.0"
-                    android:text="@string/open_browser"
-                    android:textAppearance="?android:attr/textAppearanceSmall" />
-            </LinearLayout>
+            <FrameLayout
+                android:layout_width="64dp"
+                android:layout_height="32dp"
+                android:background="@drawable/bg_home_nav_pill"
+                android:duplicateParentState="true">
 
-            <LinearLayout
-                android:id="@+id/connectionWaitingNetworkIndicator"
-                android:layout_width="match_parent"
-                android:layout_height="8dp"
-                android:layout_alignTop="@+id/buttonPanel"
-                android:background="@drawable/connection_waiting_network_animation_drawable"
-                android:orientation="horizontal"
-                android:visibility="invisible" />
-            <ProgressBar
-                android:id="@+id/connectionProgressBar"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="8dp"
-                android:layout_alignTop="@+id/buttonPanel"
-                android:visibility="invisible"
-                android:indeterminate="true" />
+                <ImageView
+                    android:id="@+id/nav_stats_icon"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:duplicateParentState="true"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_home_nav_stats"
+                    app:tint="@color/home_nav_icon" />
+            </FrameLayout>
 
-        </RelativeLayout>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:duplicateParentState="true"
+                android:fontFamily="sans-serif-medium"
+                android:singleLine="true"
+                android:text="@string/statistics_tab_name"
+                android:textColor="@color/home_nav_label"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/nav_options"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingTop="12dp">
+
+            <FrameLayout
+                android:layout_width="64dp"
+                android:layout_height="32dp"
+                android:background="@drawable/bg_home_nav_pill"
+                android:duplicateParentState="true">
+
+                <ImageView
+                    android:id="@+id/nav_options_icon"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:duplicateParentState="true"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_home_nav_options"
+                    app:tint="@color/home_nav_icon" />
+            </FrameLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:duplicateParentState="true"
+                android:fontFamily="sans-serif-medium"
+                android:singleLine="true"
+                android:text="@string/settings_tab_name"
+                android:textColor="@color/home_nav_label"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/nav_logs"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingTop="12dp">
+
+            <FrameLayout
+                android:layout_width="64dp"
+                android:layout_height="32dp"
+                android:background="@drawable/bg_home_nav_pill"
+                android:duplicateParentState="true">
+
+                <ImageView
+                    android:id="@+id/nav_logs_icon"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:duplicateParentState="true"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_home_nav_logs"
+                    app:tint="@color/home_nav_icon" />
+            </FrameLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:duplicateParentState="true"
+                android:fontFamily="sans-serif-medium"
+                android:singleLine="true"
+                android:text="@string/logs_tab_name"
+                android:textColor="@color/home_nav_label"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        </LinearLayout>
     </LinearLayout>
-
-</LinearLayout>
+</FrameLayout>

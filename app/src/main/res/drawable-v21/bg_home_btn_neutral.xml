@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/home_ripple">
+    <item android:drawable="@drawable/bg_home_btn_neutral_shape" />
+</ripple>

@@ -226,4 +226,32 @@
   <string name="home_server_avoided_fallback">به سروری وصل شدید که کنار گذاشته بودید. هیچ سرور دیگری جواب نداد.</string>
   <string name="home_server_switch_now">تعویض سرور</string>
   <string name="home_server_stop_avoiding">دیگر کنار نگذار</string>
+
+  <!-- Home screen redesign -->
+  <string name="home_state_off">متصل نیست</string>
+  <string name="home_state_connecting">در حال اتصال</string>
+  <string name="home_state_waiting">در انتظار شبکه</string>
+  <string name="home_state_connected">متصل</string>
+  <string name="home_last_connected">آخرین اتصال %s</string>
+  <string name="home_trying_servers">در حال امتحان سرورها</string>
+  <string name="home_trying_servers_at_once">در حال امتحان سرورها · %s هم‌زمان</string>
+  <string name="home_waiting_meta">به‌محض برگشتن شبکه وصل می‌شود</string>
+  <string name="home_card_connect_to">اتصال به</string>
+  <string name="home_card_connecting_to">در حال اتصال به</string>
+  <string name="home_card_connected_through">متصل از طریق</string>
+  <string name="home_all_servers">همه سرورها</string>
+  <string name="home_best_performance">بهترین عملکرد</string>
+  <string name="home_best_performance_pinned">اول سرورهای سنجاق‌شده · %d سنجاق‌شده</string>
+  <string name="home_best_performance_detail">سریع‌ترین سروری که جواب بدهد</string>
+  <string name="home_egress_detail">کشور خروجی در گزینه‌ها انتخاب شده</string>
+  <string name="home_connect">اتصال</string>
+  <string name="home_cancel">لغو</string>
+  <string name="home_disconnect">قطع اتصال</string>
+  <string name="home_exit_ip_check_short">بررسی</string>
+  <string name="home_exit_ip_retry">تلاش دوباره</string>
+  <string name="home_sharing_label">اشتراک‌گذاری در این شبکه</string>
+  <string name="home_sharing_details">جزئیات</string>
+  <string name="home_duration_min">%d دقیقه</string>
+  <string name="home_duration_h_min">%1$d ساعت و %2$d دقیقه</string>
+  <string name="home_stats_description">%1$s متصل، %2$s ارسال، %3$s دریافت</string>
 </resources>

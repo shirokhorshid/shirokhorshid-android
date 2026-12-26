@@ -36,22 +36,28 @@ public class DataTransferStats {
 
     public static synchronized DataTransferStatsForService getDataTransferStatsForService() {
         if (m_dataTransferStatsForService == null) {
-            m_dataTransferStatsForService = new DataTransferStatsForService();
+            m_dataTransferStatsForService = new DataTransferStatsForService(SystemClock::elapsedRealtime);
         }
         return m_dataTransferStatsForService;
     }
 
     public static synchronized DataTransferStatsForUI getDataTransferStatsForUI() {
         if (m_dataTransferStatsForUI == null) {
-            m_dataTransferStatsForUI = new DataTransferStatsForUI();
+            m_dataTransferStatsForUI = new DataTransferStatsForUI(SystemClock::elapsedRealtime);
         }
         return m_dataTransferStatsForUI;
     }
 
+    interface Clock {
+        long elapsedRealtime();
+    }
+
     public static abstract class DataTransferStatsBase {
+        protected final Clock clock;
         private static final long SLOW_BUCKET_PERIOD_MILLISECONDS = 5 * 60 * 1000;
         private static final long FAST_BUCKET_PERIOD_MILLISECONDS = 1000;
-        private static final int MAX_BUCKETS = 24 * 60 / 5;
+        private static final int SLOW_BUCKET_COUNT = 24 * 60 / 5;
+        private static final int FAST_BUCKET_COUNT = 5 * 60;
 
         protected static class Bucket implements Parcelable {
             public long m_bytesSent = 0;
@@ -98,7 +104,8 @@ public class DataTransferStats {
         protected ArrayList<Bucket> m_fastBuckets;
         protected long m_fastBucketsLastStartTime;
 
-        private DataTransferStatsBase() {
+        private DataTransferStatsBase(Clock clock) {
+            this.clock = clock;
             m_totalBytesSent = 0;
             m_totalBytesReceived = 0;
 
@@ -111,36 +118,37 @@ public class DataTransferStats {
         }
 
         protected void resetBytesTransferred() {
-            long now = SystemClock.elapsedRealtime();
+            long now = clock.elapsedRealtime();
             m_slowBucketsLastStartTime = bucketStartTime(now, SLOW_BUCKET_PERIOD_MILLISECONDS);
-            m_slowBuckets = newBuckets();
+            m_slowBuckets = newBuckets(SLOW_BUCKET_COUNT);
             m_fastBucketsLastStartTime = bucketStartTime(now, FAST_BUCKET_PERIOD_MILLISECONDS);
-            m_fastBuckets = newBuckets();
+            m_fastBuckets = newBuckets(FAST_BUCKET_COUNT);
         }
 
         private long bucketStartTime(long now, long period) {
             return period * (now / period);
         }
 
-        private ArrayList<Bucket> newBuckets() {
-            ArrayList<Bucket> buckets = new ArrayList<>();
-            for (int i = 0; i < MAX_BUCKETS; i++) {
+        private ArrayList<Bucket> newBuckets(int count) {
+            ArrayList<Bucket> buckets = new ArrayList<>(count);
+            for (int i = 0; i < count; i++) {
                 buckets.add(new Bucket());
             }
             return buckets;
         }
 
         private void shiftBuckets(long diff, long period, ArrayList<Bucket> buckets) {
-            for (int i = 0; i < diff / period + 1; i++) {
-                buckets.add(buckets.size(), new Bucket());
-                if (buckets.size() >= MAX_BUCKETS) {
-                    buckets.remove(0);
-                }
+            // The last bucket already represents the current interval. Advance only
+            // by crossed boundaries, capped at one full window after a long idle.
+            int count = (int) Math.min(diff / period, buckets.size());
+            buckets.subList(0, count).clear();
+            for (int i = 0; i < count; i++) {
+                buckets.add(new Bucket());
             }
         }
 
         protected void manageBuckets() {
-            long now = SystemClock.elapsedRealtime();
+            long now = clock.elapsedRealtime();
 
             long diff = now - m_slowBucketsLastStartTime;
             if (diff >= SLOW_BUCKET_PERIOD_MILLISECONDS) {
@@ -157,8 +165,8 @@ public class DataTransferStats {
     }
 
     public static class DataTransferStatsForService extends DataTransferStatsBase {
-        private DataTransferStatsForService() {
-
+        DataTransferStatsForService(Clock clock) {
+            super(clock);
         }
 
         public synchronized void startSession() {
@@ -166,7 +174,7 @@ public class DataTransferStats {
         }
 
         public synchronized void startConnected() {
-            m_connectedTime = SystemClock.elapsedRealtime();
+            m_connectedTime = clock.elapsedRealtime();
         }
 
         public synchronized void addBytesSent(long bytes) {
@@ -195,8 +203,8 @@ public class DataTransferStats {
     }
 
     public static class DataTransferStatsForUI extends DataTransferStatsBase {
-        private DataTransferStatsForUI() {
-
+        DataTransferStatsForUI(Clock clock) {
+            super(clock);
         }
 
         private ArrayList<Long> getSentSeries(ArrayList<Bucket> buckets) {
@@ -216,9 +224,8 @@ public class DataTransferStats {
         }
 
         public synchronized long getElapsedTime() {
-            long now = SystemClock.elapsedRealtime();
-
-            return now - this.m_connectedTime;
+            // A connection state can arrive before the first stats bundle.
+            return m_connectedTime == 0 ? 0 : clock.elapsedRealtime() - m_connectedTime;
         }
 
         public synchronized long getTotalBytesSent() {

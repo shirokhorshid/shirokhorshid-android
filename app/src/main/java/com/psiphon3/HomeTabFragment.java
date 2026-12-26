@@ -24,6 +24,11 @@ import android.animation.ValueAnimator;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.Typeface;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
@@ -32,35 +37,51 @@ import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.SpannableString;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.TypefaceSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.AnimationUtils;
+import android.view.animation.LinearInterpolator;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.ImageButton;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.ViewFlipper;
 
+import androidx.annotation.ColorRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import androidx.core.widget.TextViewCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.psiphon3.psiphonlibrary.DataTransferStats;
 import com.psiphon3.psiphonlibrary.ExitIpLookup;
 import com.psiphon3.psiphonlibrary.LocalizedActivities;
+import com.psiphon3.psiphonlibrary.PsiphonConstants;
+import com.psiphon3.psiphonlibrary.RegionListPreference;
 import com.psiphon3.psiphonlibrary.ServerHistoryStore;
 import com.psiphon3.psiphonlibrary.ServerUi;
+import com.psiphon3.psiphonlibrary.ServersActivity;
+import com.psiphon3.psiphonlibrary.Utils;
 
 import net.grandcentrix.tray.AppPreferences;
 import net.grandcentrix.tray.core.OnTrayPreferenceChangeListener;
@@ -69,11 +90,13 @@ import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Timer;
 import java.util.TimerTask;
+import java.util.concurrent.TimeUnit;
 
 import io.reactivex.Flowable;
 import io.reactivex.Single;
@@ -83,30 +106,60 @@ import io.reactivex.disposables.Disposable;
 import io.reactivex.schedulers.Schedulers;
 
 public class HomeTabFragment extends Fragment {
+    private static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+
+    /** What the Home screen shows; derived from TunnelState in {@link #uiStateOf}. */
+    private enum UiState { UNKNOWN, OFF, CONNECTING, WAITING_FOR_NETWORK, CONNECTED }
+
     private MainActivityViewModel viewModel;
     private ViewFlipper sponsorViewFlipper;
     private ScrollView statusLayout;
-    private ImageButton statusViewImage;
+    private ImageView statusViewImage;
     private View mainView;
     private SponsorHomePage sponsorHomePage;
     private boolean isWebViewLoaded = false;
     private final CompositeDisposable compositeDisposable = new CompositeDisposable();
-    private TextView lastLogEntryTv;
-    private ObjectAnimator pulseAnimator;
 
-    // "This server" card (pinned / avoided servers).
+    // State block
+    private ImageView stateIcon;
+    private TextView stateTitle;
+    private TextView metaText;
+    private View metaStats;
+    private TextView statDuration;
+    private TextView statSent;
+    private TextView statReceived;
+    @Nullable
+    private ObjectAnimator spinAnimator;
+
+    // Card
     private View serverCard;
-    private ImageView serverFlag;
-    private TextView serverCode;
+    private TextView cardLabel;
+    private View serverChip;
+    private View serverBolt;
+    private TextView serverRegion;
+    private TextView serverName;
     private TextView serverMeta;
-    private TextView serverButton1;
-    private TextView serverButton2;
+    private ImageButton serverPin;
+    private ImageButton serverAvoid;
+    private View avoidedRow;
+    private TextView avoidedSwitch;
+    private TextView avoidedUndo;
+    private View sharingRow;
+    private View progress;
+    private View progressFill;
+    @Nullable
+    private ObjectAnimator progressAnimator;
+    private TextView connectButton;
+
     private ServerHistoryStore serverStore;
+    @Nullable
+    private TunnelState lastTunnelState;
+    private UiState uiState = UiState.UNKNOWN;
     private boolean tunnelConnected = false;
     // State of the current server before "Avoid" was tapped on the card, for Undo.
     private ServerHistoryStore.Entry avoidUndoSnapshot;
     // Tray keeps listeners in a WeakHashMap: hold a strong reference.
-    private final OnTrayPreferenceChangeListener serverStoreListener = items -> updateServerCard();
+    private final OnTrayPreferenceChangeListener serverStoreListener = items -> renderCard();
 
     // Exit IP on the card: looked up only when tapped, kept in memory for the current server.
     private enum ExitIpState { IDLE, CHECKING, SHOWN, FAILED }
@@ -122,12 +175,11 @@ public class HomeTabFragment extends Fragment {
     private Disposable exitIpLookup;
     private int tunnelHttpProxyPort = 0;
 
-    // LAN proxy info views
-    private LinearLayout lanProxyInfoSection;
-    private TextView lanProxyHttpText;
-    private TextView lanProxySocksText;
-    private TextView lanProxyUsernameText;
-    private TextView lanProxyPasswordText;
+    // LAN sharing: details live in a bottom sheet opened from the card's Sharing row.
+    @Nullable
+    private BottomSheetDialog lanProxySheet;
+    // True while the latest raw tunnel state is UNKNOWN (starting, stopping or rebinding).
+    private boolean tunnelBusy = true;
 
     @Nullable
     @Override
@@ -146,33 +198,50 @@ public class HomeTabFragment extends Fragment {
 
         statusLayout = view.findViewById(R.id.statusLayout);
         statusViewImage = view.findViewById(R.id.statusViewImage);
-        // Use Lion & Sun emblem for all states; connection state shown via alpha/animation
-        statusViewImage.setImageResource(R.drawable.lion_and_sun);
-        statusViewImage.setImageAlpha(77); // Start dimmed (disconnected)
 
-        lastLogEntryTv = view.findViewById(R.id.lastlogline);
+        stateIcon = view.findViewById(R.id.homeStateIcon);
+        stateTitle = view.findViewById(R.id.homeStateTitle);
+        metaText = view.findViewById(R.id.homeMetaText);
+        metaStats = view.findViewById(R.id.homeMetaStats);
+        statDuration = view.findViewById(R.id.homeStatDuration);
+        statSent = view.findViewById(R.id.homeStatSent);
+        statReceived = view.findViewById(R.id.homeStatReceived);
 
         serverCard = view.findViewById(R.id.homeServerCard);
-        serverFlag = view.findViewById(R.id.homeServerFlag);
-        serverCode = view.findViewById(R.id.homeServerCode);
+        cardLabel = view.findViewById(R.id.homeCardLabel);
+        serverChip = view.findViewById(R.id.homeServerChip);
+        serverBolt = view.findViewById(R.id.homeServerBolt);
+        serverRegion = view.findViewById(R.id.homeServerRegion);
+        serverName = view.findViewById(R.id.homeServerName);
         serverMeta = view.findViewById(R.id.homeServerMeta);
-        serverButton1 = view.findViewById(R.id.homeServerButton1);
-        serverButton2 = view.findViewById(R.id.homeServerButton2);
+        serverPin = view.findViewById(R.id.homeServerPin);
+        serverAvoid = view.findViewById(R.id.homeServerAvoid);
         exitIpRow = view.findViewById(R.id.homeExitIpRow);
         exitIpValue = view.findViewById(R.id.homeExitIpValue);
-        exitIpRow.setOnClickListener(v -> onExitIpTapped());
-        serverStore = new ServerHistoryStore(requireContext());
+        avoidedRow = view.findViewById(R.id.homeAvoidedRow);
+        avoidedSwitch = view.findViewById(R.id.homeAvoidedSwitch);
+        avoidedUndo = view.findViewById(R.id.homeAvoidedUndo);
+        sharingRow = view.findViewById(R.id.homeSharingRow);
+        progress = view.findViewById(R.id.homeProgress);
+        progressFill = view.findViewById(R.id.homeProgressFill);
+        connectButton = view.findViewById(R.id.homeConnectButton);
 
-        // LAN proxy info views
-        lanProxyInfoSection = view.findViewById(R.id.lanProxyInfoSection);
-        lanProxyHttpText = view.findViewById(R.id.lanProxyHttpText);
-        lanProxySocksText = view.findViewById(R.id.lanProxySocksText);
-        lanProxyUsernameText = view.findViewById(R.id.lanProxyUsernameText);
-        lanProxyPasswordText = view.findViewById(R.id.lanProxyPasswordText);
+        exitIpRow.setOnClickListener(v -> onExitIpTapped());
+        sharingRow.setOnClickListener(v -> showLanProxySheet());
+        avoidedSwitch.setOnClickListener(v -> switchServerNow());
+        view.findViewById(R.id.homeAllServers).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), ServersActivity.class)));
+        connectButton.setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).toggleTunnel();
+            }
+        });
+        serverStore = new ServerHistoryStore(requireContext());
 
         viewModel = new ViewModelProvider(requireActivity(),
                 new ViewModelProvider.AndroidViewModelFactory(requireActivity().getApplication()))
                 .get(MainActivityViewModel.class);
+        render();
     }
 
     @Override
@@ -180,29 +249,50 @@ public class HomeTabFragment extends Fragment {
         super.onPause();
         compositeDisposable.clear();
         serverStore.unregisterListener(serverStoreListener);
+        stopAnimations();
     }
 
     @Override
     public void onResume() {
         super.onResume();
         serverStore.registerListener(serverStoreListener);
-        // Observe last log entry to display.
-        compositeDisposable.add(viewModel.lastLogEntryFlowable()
+        // Animations were stopped in onPause; redraw the kept state to restart them.
+        render();
+
+        LocalizedActivities.AppCompatActivity activity =
+                (LocalizedActivities.AppCompatActivity) requireActivity();
+
+        // Wait for a connected stats bundle. Tunnel state can arrive first, and
+        // the UI singleton may still contain the previous session's counters.
+        metaStats.setVisibility(uiState == UiState.CONNECTED ? View.INVISIBLE : View.GONE);
+        compositeDisposable.add(activity.getTunnelServiceInteractor().dataStatsFlowable()
                 .observeOn(AndroidSchedulers.mainThread())
-                .doOnNext(lastLogEntryTv::setText)
+                .doOnNext(isConnected -> {
+                    if (isConnected && uiState == UiState.CONNECTED) {
+                        updateStats();
+                        metaStats.setVisibility(View.VISIBLE);
+                    } else {
+                        metaStats.setVisibility(View.GONE);
+                    }
+                })
                 .subscribe());
 
         // Observes tunnel state changes and updates the status UI,
         // also loads sponsor home pages in the embedded web view if needed.
-        compositeDisposable.add(((LocalizedActivities.AppCompatActivity) requireActivity())
-                .getTunnelServiceInteractor().tunnelStateFlowable()
+        compositeDisposable.add(activity.getTunnelServiceInteractor().tunnelStateFlowable()
                 .observeOn(AndroidSchedulers.mainThread())
-                // Update the connection status UI
-                .doOnNext(this::updateStatusUI)
                 .doOnNext(tunnelState -> {
+                    // UNKNOWN can mean shutdown or a rebind. Never keep showing a
+                    // connected tunnel or its actions after losing confirmation.
+                    tunnelBusy = tunnelState.isUnknown();
+                    if (tunnelBusy && uiState != UiState.CONNECTED && uiState != UiState.UNKNOWN) {
+                        applyButtonEnabled();
+                        return;
+                    }
+                    lastTunnelState = tunnelState;
                     tunnelConnected = tunnelState.isRunning() && tunnelState.connectionData().isConnected();
                     tunnelHttpProxyPort = tunnelConnected ? tunnelState.connectionData().httpPort() : 0;
-                    updateServerCard();
+                    render();
                 })
                 // Check for URLs to be opened in the embedded web view.
                 .doOnNext(tunnelState -> {
@@ -238,28 +328,280 @@ public class HomeTabFragment extends Fragment {
         super.onDestroy();
         compositeDisposable.dispose();
         resetExitIp(null);
-        stopPulseAnimation();
+        stopAnimations();
+        if (lanProxySheet != null) {
+            lanProxySheet.dismiss();
+        }
         if (sponsorHomePage != null) {
             sponsorHomePage.stop();
         }
     }
 
-    private void updateServerCard() {
+    private static UiState uiStateOf(@Nullable TunnelState tunnelState) {
+        if (tunnelState == null || tunnelState.isUnknown()) {
+            return UiState.UNKNOWN;
+        }
+        if (!tunnelState.isRunning()) {
+            return UiState.OFF;
+        }
+        TunnelState.ConnectionData data = tunnelState.connectionData();
+        if (data.isConnected()) {
+            return UiState.CONNECTED;
+        }
+        return data.networkConnectionState() ==
+                TunnelState.ConnectionData.NetworkConnectionState.WAITING_FOR_NETWORK
+                ? UiState.WAITING_FOR_NETWORK : UiState.CONNECTING;
+    }
+
+    /** Draws the whole screen for the last tunnel state. */
+    private void render() {
+        if (getContext() == null || stateTitle == null) {
+            return;
+        }
+        uiState = uiStateOf(lastTunnelState);
+        Map<String, ServerHistoryStore.Entry> all = serverStore.loadAll();
+        renderStateBlock(all);
+        renderEmblem();
+        renderCard(all);
+    }
+
+    private void renderStateBlock(Map<String, ServerHistoryStore.Entry> all) {
+        Context context = requireContext();
+        int iconRes;
+        @ColorRes int color;
+        int titleRes;
+        boolean spin = false;
+        CharSequence meta = null;
+        switch (uiState) {
+            case CONNECTED:
+                iconRes = R.drawable.ic_home_lock;
+                color = R.color.home_green;
+                titleRes = R.string.home_state_connected;
+                break;
+            case CONNECTING:
+                iconRes = R.drawable.ic_home_progress;
+                color = R.color.home_gold;
+                titleRes = R.string.home_state_connecting;
+                spin = true;
+                meta = tryingServersLine(context);
+                break;
+            case WAITING_FOR_NETWORK:
+                iconRes = R.drawable.ic_home_wifi_off;
+                color = R.color.home_gold;
+                titleRes = R.string.home_state_waiting;
+                meta = getString(R.string.home_waiting_meta);
+                break;
+            case OFF:
+                iconRes = R.drawable.ic_home_lock_open;
+                color = R.color.home_text;
+                titleRes = R.string.home_state_off;
+                long last = lastConnectedAt(all);
+                if (last > 0) {
+                    meta = getString(R.string.home_last_connected, ServerUi.relativeTime(context, last));
+                }
+                break;
+            default:
+                iconRes = R.drawable.ic_home_lock_open;
+                color = R.color.home_text2;
+                titleRes = R.string.waiting;
+                break;
+        }
+        stateIcon.setImageResource(iconRes);
+        ImageViewCompat.setImageTintList(stateIcon,
+                ColorStateList.valueOf(ContextCompat.getColor(context, color)));
+        stateTitle.setText(titleRes);
+        stateTitle.setTextColor(ContextCompat.getColor(context, color));
+        metaText.setText(meta);
+        metaText.setVisibility(meta != null ? View.VISIBLE : View.GONE);
+        if (uiState != UiState.CONNECTED) {
+            metaStats.setVisibility(View.GONE);
+        } else if (metaStats.getVisibility() == View.GONE) {
+            // Reserve the line while waiting for the first sample to avoid a layout jump.
+            metaStats.setVisibility(View.INVISIBLE);
+        }
+        if (spin) {
+            if (spinAnimator == null) {
+                spinAnimator = ObjectAnimator.ofFloat(stateIcon, View.ROTATION, 0f, 360f);
+                spinAnimator.setDuration(1000);
+                spinAnimator.setInterpolator(new LinearInterpolator());
+                spinAnimator.setRepeatCount(ValueAnimator.INFINITE);
+                spinAnimator.start();
+            }
+        } else {
+            if (spinAnimator != null) {
+                spinAnimator.cancel();
+                spinAnimator = null;
+            }
+            stateIcon.setRotation(0f);
+        }
+    }
+
+    /** "Trying servers · 30 at once", or just "Trying servers" when beast mode is off. */
+    private CharSequence tryingServersLine(Context context) {
+        AppPreferences prefs = new AppPreferences(context);
+        if (!prefs.getBoolean(getString(R.string.beastModePreference), true)) {
+            return getString(R.string.home_trying_servers);
+        }
+        int workers;
+        try {
+            workers = Integer.parseInt(prefs.getString(getString(R.string.beastModeWorkersPreference), "30").trim());
+        } catch (NumberFormatException e) {
+            workers = 30;
+        }
+        if (workers <= 0) {
+            return getString(R.string.home_trying_servers);
+        }
+        String n = String.format(Locale.getDefault(), "%d", workers);
+        String line = getString(R.string.home_trying_servers_at_once, n);
+        SpannableString sp = new SpannableString(line);
+        int at = line.indexOf(n);
+        if (at >= 0) {
+            sp.setSpan(new ForegroundColorSpan(ContextCompat.getColor(context, R.color.home_text)),
+                    at, at + n.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return sp;
+    }
+
+    private static long lastConnectedAt(Map<String, ServerHistoryStore.Entry> all) {
+        long last = 0;
+        for (ServerHistoryStore.Entry e : all.values()) {
+            last = Math.max(last, e.lastUsed);
+        }
+        return last;
+    }
+
+    /** Grey and faint when off, gold at 60% while connecting, full gold when connected. */
+    private void renderEmblem() {
+        if (uiState == UiState.CONNECTED) {
+            statusViewImage.clearColorFilter();
+            statusViewImage.setAlpha(1f);
+        } else if (uiState == UiState.CONNECTING || uiState == UiState.WAITING_FOR_NETWORK) {
+            statusViewImage.clearColorFilter();
+            statusViewImage.setAlpha(0.6f);
+        } else {
+            ColorMatrix grey = new ColorMatrix();
+            grey.setSaturation(0f);
+            statusViewImage.setColorFilter(new ColorMatrixColorFilter(grey));
+            statusViewImage.setAlpha(0.32f);
+        }
+    }
+
+    /** Connected duration and bytes; cheap, runs on every stats tick. */
+    private void updateStats() {
+        if (statDuration == null || uiState != UiState.CONNECTED) {
+            return;
+        }
+        DataTransferStats.DataTransferStatsForUI stats = DataTransferStats.getDataTransferStatsForUI();
+        String duration = formatDuration(stats.getElapsedTime());
+        String sent = Utils.byteCountToDisplaySize(stats.getTotalBytesSent(), false);
+        String received = Utils.byteCountToDisplaySize(stats.getTotalBytesReceived(), false);
+        statDuration.setText(duration);
+        statSent.setText(sent);
+        statReceived.setText(received);
+        metaStats.setContentDescription(getString(R.string.home_stats_description, duration, sent, received));
+    }
+
+    /** "12 min", "1 h 5 min". */
+    private String formatDuration(long millis) {
+        long minutes = TimeUnit.MILLISECONDS.toMinutes(Math.max(0, millis));
+        if (minutes < 60) {
+            return getString(R.string.home_duration_min, (int) minutes);
+        }
+        return getString(R.string.home_duration_h_min, (int) (minutes / 60), (int) (minutes % 60));
+    }
+
+    private void renderCard() {
         if (serverCard == null || getContext() == null) {
             return;
         }
-        ServerHistoryStore.Current current = tunnelConnected ? serverStore.getCurrent() : null;
-        if (current == null) {
-            serverCard.setVisibility(View.GONE);
-            avoidUndoSnapshot = null;
-            resetExitIp(null);
+        renderCard(serverStore.loadAll());
+    }
+
+    private void renderCard(Map<String, ServerHistoryStore.Entry> all) {
+        if (serverCard == null || getContext() == null) {
             return;
         }
+        Context context = requireContext();
+
+        switch (uiState) {
+            case CONNECTED:
+                cardLabel.setText(R.string.home_card_connected_through);
+                break;
+            case CONNECTING:
+            case WAITING_FOR_NETWORK:
+                cardLabel.setText(R.string.home_card_connecting_to);
+                break;
+            default:
+                cardLabel.setText(R.string.home_card_connect_to);
+                break;
+        }
+
+        ServerHistoryStore.Current current = tunnelConnected ? serverStore.getCurrent() : null;
+        boolean avoided = false;
+        if (current == null) {
+            avoidUndoSnapshot = null;
+            resetExitIp(null);
+            bindTarget(context, all);
+        } else {
+            avoided = bindCurrentServer(context, current);
+        }
+        exitIpRow.setVisibility(current != null && !avoided ? View.VISIBLE : View.GONE);
+        avoidedRow.setVisibility(current != null && avoided ? View.VISIBLE : View.GONE);
+        boolean sharing = lanProxyAvailable() && getLanIpAddress(context) != null;
+        sharingRow.setVisibility(sharing ? View.VISIBLE : View.GONE);
+        if (lanProxySheet != null && lanProxySheet.isShowing() && !sharing) {
+            lanProxySheet.dismiss();
+        }
+
+        boolean connecting = uiState == UiState.CONNECTING;
+        progress.setVisibility(connecting ? View.VISIBLE : View.GONE);
+        if (connecting) {
+            startProgressAnimation();
+        } else {
+            stopProgressAnimation();
+        }
+
+        bindButton(context);
+    }
+
+    /** Not connected (or the server isn't known yet): what Connect will aim for. */
+    private void bindTarget(Context context, Map<String, ServerHistoryStore.Entry> all) {
+        serverPin.setVisibility(View.GONE);
+        serverAvoid.setVisibility(View.GONE);
+        serverName.setAlpha(1f);
+        String egress = new AppPreferences(context).getString(
+                getString(R.string.egressRegionPreference), PsiphonConstants.REGION_CODE_ANY);
+        if (!TextUtils.isEmpty(egress) && !PsiphonConstants.REGION_CODE_ANY.equals(egress)) {
+            showRegionChip(egress);
+            serverName.setText(RegionListPreference.getRegionName(context, egress));
+            serverMeta.setText(R.string.home_egress_detail);
+            return;
+        }
+        serverChip.setBackgroundResource(R.drawable.bg_home_chip_gold);
+        serverBolt.setVisibility(View.VISIBLE);
+        serverRegion.setVisibility(View.GONE);
+        serverName.setText(R.string.home_best_performance);
+        int pinned = ServerHistoryStore.pinned(all).size();
+        if (pinned > 0) {
+            serverMeta.setText(getString(R.string.home_best_performance_pinned, pinned));
+        } else {
+            serverMeta.setText(R.string.home_best_performance_detail);
+        }
+    }
+
+    private void showRegionChip(String region) {
+        serverChip.setBackgroundResource(R.drawable.bg_home_chip);
+        serverBolt.setVisibility(View.GONE);
+        serverRegion.setVisibility(View.VISIBLE);
+        serverRegion.setText(region.toUpperCase(Locale.US));
+    }
+
+    /** Connected through a known server. Returns true when that server is avoided. */
+    private boolean bindCurrentServer(Context context, ServerHistoryStore.Current current) {
         if (!current.code.equals(exitIpCode)) {
             resetExitIp(current.code);
         }
         bindExitIp();
-        Context context = requireContext();
         ServerHistoryStore.Entry entry = serverStore.get(current.code);
         ServerHistoryStore.State state = entry != null ? entry.state : ServerHistoryStore.State.NONE;
         String region = entry != null && !TextUtils.isEmpty(entry.region) ? entry.region : current.region;
@@ -268,9 +610,15 @@ public class HomeTabFragment extends Fragment {
             avoidUndoSnapshot = null;
         }
 
-        serverCard.setVisibility(View.VISIBLE);
-        serverFlag.setImageResource(ServerUi.flag(region));
-        serverCode.setText(ServerUi.code(current.code));
+        if (TextUtils.isEmpty(region)) {
+            serverChip.setBackgroundResource(R.drawable.bg_home_chip);
+            serverBolt.setVisibility(View.GONE);
+            serverRegion.setVisibility(View.GONE);
+            serverName.setText(ServerUi.code(current.code));
+        } else {
+            showRegionChip(region);
+            serverName.setText(RegionListPreference.getRegionName(context, region));
+        }
 
         if (state == ServerHistoryStore.State.AVOIDED) {
             // Pin/avoid changes only reach tunnel-core when the tunnel is (re)configured. If
@@ -279,18 +627,13 @@ public class HomeTabFragment extends Fragment {
             boolean avoidedNow = entry.stateChangedAt > serverStore.getConfigAt();
             serverMeta.setText(avoidedNow ? R.string.home_server_avoided_meta
                     : R.string.home_server_avoided_fallback);
-            TextViewCompat.setCompoundDrawablesRelative(serverMeta,
-                    ServerUi.icon(context, R.drawable.ic_server_avoid, R.color.servers_text2, 14),
-                    null, null, null);
-            serverCode.setAlpha(0.6f);
-            serverFlag.setAlpha(0.6f);
+            serverName.setAlpha(0.6f);
+            serverPin.setVisibility(View.GONE);
+            serverAvoid.setVisibility(View.GONE);
 
-            styleServerButton(serverButton1, true, R.string.home_server_switch_now, R.drawable.ic_server_swap, 2f);
-            serverButton1.setOnClickListener(v -> switchServerNow());
             boolean canUndo = avoidedNow && avoidUndoSnapshot != null;
-            styleServerButton(serverButton2, false,
-                    canUndo ? R.string.servers_undo : R.string.home_server_stop_avoiding, 0, 1f);
-            serverButton2.setOnClickListener(v -> {
+            avoidedUndo.setText(canUndo ? R.string.servers_undo : R.string.home_server_stop_avoiding);
+            avoidedUndo.setOnClickListener(v -> {
                 ServerHistoryStore.Entry snapshot = avoidUndoSnapshot;
                 avoidUndoSnapshot = null;
                 if (snapshot != null && snapshot.code.equals(current.code)) {
@@ -298,38 +641,138 @@ public class HomeTabFragment extends Fragment {
                 } else {
                     serverStore.setState(current.code, ServerHistoryStore.State.NONE);
                 }
-                updateServerCard();
+                renderCard();
             });
-        } else {
-            serverMeta.setText(ServerUi.regionAndProtocol(context, region, protocol, true));
-            TextViewCompat.setCompoundDrawablesRelative(serverMeta, null, null, null, null);
-            serverCode.setAlpha(1f);
-            serverFlag.setAlpha(1f);
-
-            boolean pinned = state == ServerHistoryStore.State.PINNED;
-            styleServerButton(serverButton1, false,
-                    pinned ? R.string.home_server_pinned : R.string.home_server_pin,
-                    pinned ? R.drawable.ic_server_pin : R.drawable.ic_server_pin_outline, 1f);
-            if (pinned) {
-                serverButton1.setTextColor(ContextCompat.getColor(context, R.color.servers_accent));
-                TextViewCompat.setCompoundDrawablesRelative(serverButton1,
-                        ServerUi.icon(context, R.drawable.ic_server_pin, R.color.servers_accent, 18),
-                        null, null, null);
-            }
-            serverButton1.setOnClickListener(v -> {
-                serverStore.setState(current.code, pinned
-                        ? ServerHistoryStore.State.NONE : ServerHistoryStore.State.PINNED);
-                updateServerCard();
-            });
-            styleServerButton(serverButton2, false, R.string.home_server_avoid,
-                    R.drawable.ic_server_avoid_outline, 1f);
-            serverButton2.setOnClickListener(v -> {
-                ServerHistoryStore.Entry before = serverStore.get(current.code);
-                avoidUndoSnapshot = before != null ? before.copy() : null;
-                serverStore.setState(current.code, ServerHistoryStore.State.AVOIDED);
-                updateServerCard();
-            });
+            return true;
         }
+
+        serverMeta.setText(codeAndProtocol(context, current.code, protocol));
+        serverName.setAlpha(1f);
+        boolean pinned = state == ServerHistoryStore.State.PINNED;
+        serverPin.setVisibility(View.VISIBLE);
+        serverAvoid.setVisibility(View.VISIBLE);
+        serverPin.setImageResource(pinned ? R.drawable.ic_server_pin : R.drawable.ic_server_pin_outline);
+        ImageViewCompat.setImageTintList(serverPin, ColorStateList.valueOf(ContextCompat.getColor(context,
+                pinned ? R.color.home_gold : R.color.home_text2)));
+        serverPin.setContentDescription(getString(pinned ? R.string.home_server_pinned : R.string.home_server_pin));
+        ViewCompat.setStateDescription(serverPin, null);
+        serverPin.setOnClickListener(v -> {
+            serverStore.setState(current.code, pinned
+                    ? ServerHistoryStore.State.NONE : ServerHistoryStore.State.PINNED);
+            renderCard();
+        });
+        serverAvoid.setOnClickListener(v -> {
+            ServerHistoryStore.Entry before = serverStore.get(current.code);
+            avoidUndoSnapshot = before != null ? before.copy() : null;
+            serverStore.setState(current.code, ServerHistoryStore.State.AVOIDED);
+            renderCard();
+        });
+        return false;
+    }
+
+    /** "EN0H-M9 · INPROXY-WEBRTC-OSSH": the code in mono and primary text, both left-to-right. */
+    private static CharSequence codeAndProtocol(Context context, String code, String protocol) {
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        sb.append(ServerUi.code(code));
+        sb.setSpan(new TypefaceSpan("monospace"), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new ForegroundColorSpan(ContextCompat.getColor(context, R.color.home_text)),
+                0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (!TextUtils.isEmpty(protocol)) {
+            sb.append(" · ");
+            sb.append(ServerUi.ltr(protocol));
+        }
+        return sb;
+    }
+
+    private void bindButton(Context context) {
+        int textRes;
+        boolean gold;
+        switch (uiState) {
+            case OFF:
+                textRes = R.string.home_connect;
+                gold = true;
+                break;
+            case CONNECTING:
+            case WAITING_FOR_NETWORK:
+                textRes = R.string.home_cancel;
+                gold = false;
+                break;
+            case CONNECTED:
+                textRes = R.string.home_disconnect;
+                gold = false;
+                break;
+            default:
+                textRes = R.string.waiting;
+                gold = false;
+                break;
+        }
+        connectButton.setText(textRes);
+        connectButton.setBackgroundResource(gold ? R.drawable.bg_home_btn_gold : R.drawable.bg_home_btn_neutral);
+        connectButton.setTextColor(ContextCompat.getColor(context, gold ? R.color.home_on_gold : R.color.home_text));
+        applyButtonEnabled();
+    }
+
+    private void applyButtonEnabled() {
+        if (connectButton == null) {
+            return;
+        }
+        boolean enabled = uiState != UiState.UNKNOWN && !tunnelBusy;
+        connectButton.setEnabled(enabled);
+        connectButton.setAlpha(enabled ? 1f : 0.5f);
+    }
+
+    /** Indeterminate gold bar: a short segment sweeping across the track. */
+    private void startProgressAnimation() {
+        if (progressAnimator != null) {
+            return;
+        }
+        progress.post(() -> {
+            if (!isResumed() || progressAnimator != null
+                    || progress.getVisibility() != View.VISIBLE) {
+                return;
+            }
+            float track = progress.getWidth();
+            float fill = progressFill.getWidth();
+            boolean rtl = ViewCompat.getLayoutDirection(progress) == ViewCompat.LAYOUT_DIRECTION_RTL;
+            float from = rtl ? track : -fill;
+            float to = rtl ? -fill : track;
+            if (rtl) {
+                // In RTL the fill is laid out at the right edge; translate relative to that.
+                from -= track - fill;
+                to -= track - fill;
+            }
+            progressAnimator = ObjectAnimator.ofFloat(progressFill, View.TRANSLATION_X, from, to);
+            progressAnimator.setDuration(1400);
+            progressAnimator.setInterpolator(new AccelerateDecelerateInterpolator());
+            progressAnimator.setRepeatCount(ValueAnimator.INFINITE);
+            progressAnimator.start();
+        });
+    }
+
+    private void stopProgressAnimation() {
+        if (progressAnimator != null) {
+            progressAnimator.cancel();
+            progressAnimator = null;
+        }
+    }
+
+    private void stopAnimations() {
+        stopProgressAnimation();
+        if (spinAnimator != null) {
+            spinAnimator.cancel();
+            spinAnimator = null;
+        }
+        if (stateIcon != null) {
+            stateIcon.setRotation(0f);
+        }
+    }
+
+    private boolean lanProxyAvailable() {
+        if (uiState != UiState.CONNECTED || lastTunnelState == null) {
+            return false;
+        }
+        TunnelState.ConnectionData data = lastTunnelState.connectionData();
+        return data.isLanSharingEnabled() && (data.httpPort() > 0 || data.socksPort() > 0);
     }
 
     /** Forgets the exit IP (and cancels a lookup), e.g. when the server changes. */
@@ -352,24 +795,24 @@ public class HomeTabFragment extends Fragment {
         switch (exitIpState) {
             case CHECKING:
                 exitIpValue.setText(R.string.home_exit_ip_checking);
-                color = R.color.servers_text2;
+                color = R.color.home_text2;
                 break;
             case SHOWN:
                 exitIpValue.setText(ServerUi.ltr(exitIp));
-                color = R.color.servers_text;
+                color = R.color.home_text;
                 break;
             case FAILED:
-                exitIpValue.setText(R.string.home_exit_ip_failed);
-                color = R.color.servers_warn;
+                exitIpValue.setText(R.string.home_exit_ip_retry);
+                color = R.color.home_warn;
                 break;
             default:
-                exitIpValue.setText(R.string.home_exit_ip_check);
-                color = R.color.servers_accent;
+                exitIpValue.setText(R.string.home_exit_ip_check_short);
+                color = R.color.home_gold;
                 break;
         }
         exitIpValue.setTextColor(ContextCompat.getColor(context, color));
         exitIpValue.setTypeface(exitIpState == ExitIpState.SHOWN
-                ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.DEFAULT);
+                ? android.graphics.Typeface.MONOSPACE : MEDIUM);
         exitIpRow.setEnabled(exitIpState != ExitIpState.CHECKING);
         exitIpRow.setContentDescription(getString(R.string.home_exit_ip_label) + ", "
                 + exitIpValue.getText());
@@ -420,22 +863,6 @@ public class HomeTabFragment extends Fragment {
                 });
     }
 
-    /** Primary: filled accent pill. Otherwise: outlined pill. */
-    private void styleServerButton(TextView button, boolean primary, int textRes, int iconRes, float weight) {
-        Context context = button.getContext();
-        int color = primary ? R.color.servers_on_accent : R.color.servers_text;
-        button.setText(textRes);
-        button.setBackgroundResource(primary ? R.drawable.bg_server_pill_primary : R.drawable.bg_server_pill);
-        button.setTextColor(ContextCompat.getColor(context, color));
-        TextViewCompat.setCompoundDrawablesRelative(button,
-                iconRes != 0 ? ServerUi.icon(context, iconRes, color, 18) : null, null, null, null);
-        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) button.getLayoutParams();
-        if (lp.weight != weight) {
-            lp.weight = weight;
-            button.setLayoutParams(lp);
-        }
-    }
-
     /** Restarts the tunnel so it reconnects with the updated avoided list. */
     private void switchServerNow() {
         if (getActivity() instanceof LocalizedActivities.AppCompatActivity) {
@@ -444,104 +871,65 @@ public class HomeTabFragment extends Fragment {
         }
     }
 
-    private void updateStatusUI(TunnelState tunnelState) {
-        if (tunnelState.isRunning()) {
-            if (tunnelState.connectionData().isConnected()) {
-                // Connected: full brightness, no animation
-                stopPulseAnimation();
-                statusViewImage.setImageAlpha(255);
-                // Show LAN proxy info if sharing is enabled
-                updateLanProxyInfo(tunnelState.connectionData());
-            } else {
-                // Connecting: pulse animation
-                startPulseAnimation();
-                hideLanProxyInfo();
-            }
-        } else {
-            // Disconnected: dim, no animation
-            stopPulseAnimation();
-            statusViewImage.setImageAlpha(77);
-            hideLanProxyInfo();
-        }
-    }
-
-    private void updateLanProxyInfo(TunnelState.ConnectionData connectionData) {
-        if (lanProxyInfoSection == null) {
-            return;
-        }
-
-        if (!connectionData.isLanSharingEnabled()) {
-            hideLanProxyInfo();
-            return;
-        }
-
+    /** LAN proxy details, same fields as the old inline section, in a bottom sheet. */
+    private void showLanProxySheet() {
         Context context = getContext();
-        if (context == null) {
-            hideLanProxyInfo();
+        if (context == null || !lanProxyAvailable()) {
             return;
         }
-
+        TunnelState.ConnectionData connectionData = lastTunnelState.connectionData();
         String lanIp = getLanIpAddress(context);
         if (lanIp == null) {
-            hideLanProxyInfo();
+            Toast.makeText(context, R.string.lan_proxy_configure_hint, Toast.LENGTH_SHORT).show();
             return;
         }
+        View sheet = LayoutInflater.from(context).inflate(R.layout.home_lan_proxy_sheet, null);
+        TextView http = sheet.findViewById(R.id.lanProxyHttpText);
+        TextView socks = sheet.findViewById(R.id.lanProxySocksText);
+        TextView username = sheet.findViewById(R.id.lanProxyUsernameText);
+        TextView password = sheet.findViewById(R.id.lanProxyPasswordText);
 
         int httpPort = connectionData.httpPort();
         int socksPort = connectionData.socksPort();
-
-        if (httpPort <= 0 && socksPort <= 0) {
-            hideLanProxyInfo();
-            return;
-        }
-
-        lanProxyInfoSection.setVisibility(View.VISIBLE);
-
         if (httpPort > 0) {
-            lanProxyHttpText.setText(getString(R.string.lan_proxy_http_address, lanIp, httpPort));
-            lanProxyHttpText.setVisibility(View.VISIBLE);
+            http.setText(getString(R.string.lan_proxy_http_address, lanIp, httpPort));
         } else {
-            lanProxyHttpText.setVisibility(View.GONE);
+            http.setVisibility(View.GONE);
         }
-
         if (socksPort > 0) {
-            lanProxySocksText.setText(getString(R.string.lan_proxy_socks_address, lanIp, socksPort));
-            lanProxySocksText.setVisibility(View.VISIBLE);
+            socks.setText(getString(R.string.lan_proxy_socks_address, lanIp, socksPort));
         } else {
-            lanProxySocksText.setVisibility(View.GONE);
-        }
-
-        updateLanProxyCredentials(context);
-    }
-
-    private void updateLanProxyCredentials(Context context) {
-        if (lanProxyUsernameText == null || lanProxyPasswordText == null) {
-            return;
+            socks.setVisibility(View.GONE);
         }
 
         AppPreferences preferences = new AppPreferences(context);
-        String username = preferences
+        String user = preferences
                 .getString(context.getString(R.string.shareProxyOnNetworkUsernamePreference), "")
                 .trim();
-        String password = preferences
+        String pass = preferences
                 .getString(context.getString(R.string.shareProxyOnNetworkPasswordPreference), "");
-
-        if (TextUtils.isEmpty(username) || TextUtils.isEmpty(password)) {
-            lanProxyUsernameText.setVisibility(View.GONE);
-            lanProxyPasswordText.setVisibility(View.GONE);
-            return;
+        if (!TextUtils.isEmpty(user) && !TextUtils.isEmpty(pass)) {
+            username.setText(getString(R.string.lan_proxy_username, user));
+            password.setText(getString(R.string.lan_proxy_password, pass));
+            username.setVisibility(View.VISIBLE);
+            password.setVisibility(View.VISIBLE);
         }
 
-        lanProxyUsernameText.setText(getString(R.string.lan_proxy_username, username));
-        lanProxyPasswordText.setText(getString(R.string.lan_proxy_password, password));
-        lanProxyUsernameText.setVisibility(View.VISIBLE);
-        lanProxyPasswordText.setVisibility(View.VISIBLE);
-    }
-
-    private void hideLanProxyInfo() {
-        if (lanProxyInfoSection != null) {
-            lanProxyInfoSection.setVisibility(View.GONE);
+        if (lanProxySheet != null) {
+            lanProxySheet.dismiss();
         }
+        // Keep the last line clear of the gesture/nav bar (edge-to-edge on Android 15).
+        final int sheetPaddingBottom = sheet.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(sheet, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(),
+                    sheetPaddingBottom + bars.bottom);
+            return insets;
+        });
+        lanProxySheet = new BottomSheetDialog(context);
+        lanProxySheet.setContentView(sheet);
+        ViewCompat.requestApplyInsets(sheet);
+        lanProxySheet.show();
     }
 
     /**
@@ -696,24 +1084,6 @@ public class HomeTabFragment extends Fragment {
         } catch (Exception ignored) {
             // SecurityException on some OEMs without ACCESS_WIFI_STATE
             return null;
-        }
-    }
-
-    private void startPulseAnimation() {
-        if (pulseAnimator != null && pulseAnimator.isRunning()) {
-            return; // Already pulsing
-        }
-        pulseAnimator = ObjectAnimator.ofInt(statusViewImage, "imageAlpha", 77, 255);
-        pulseAnimator.setDuration(1000);
-        pulseAnimator.setRepeatCount(ValueAnimator.INFINITE);
-        pulseAnimator.setRepeatMode(ValueAnimator.REVERSE);
-        pulseAnimator.start();
-    }
-
-    private void stopPulseAnimation() {
-        if (pulseAnimator != null) {
-            pulseAnimator.cancel();
-            pulseAnimator = null;
         }
     }
 

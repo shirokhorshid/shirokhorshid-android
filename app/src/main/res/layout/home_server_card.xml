@@ -1,158 +1,259 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- "This server" card on the home tab: shown only while connected and the server's code is known. -->
+<!-- Home card: where the tunnel goes, what it is doing, and the one Connect/Disconnect button. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/homeServerCard"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="16dp"
+    android:layout_marginStart="12dp"
     android:layout_marginTop="8dp"
-    android:layout_marginEnd="16dp"
-    android:layout_marginBottom="8dp"
-    android:background="@drawable/bg_server_card"
+    android:layout_marginEnd="12dp"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/bg_home_card"
+    android:minHeight="243dp"
     android:orientation="vertical"
-    android:paddingStart="14dp"
-    android:paddingTop="12dp"
-    android:paddingEnd="14dp"
-    android:paddingBottom="12dp"
-    android:visibility="gone">
+    android:padding="12dp">
 
-    <TextView
+    <!-- Label row: "Connect to" … "All servers >" -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:gravity="start"
-        android:text="@string/home_server_card_title"
-        android:textAlignment="viewStart"
-        android:textColor="@color/servers_text2"
-        android:textSize="12sp" />
+        android:layout_height="36dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="8dp"
+        android:paddingStart="8dp">
 
+        <TextView
+            android:id="@+id/homeCardLabel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:text="@string/home_card_connect_to"
+            android:gravity="start"
+            android:textAlignment="viewStart"
+            android:textColor="@color/home_text2"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/homeAllServers"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:background="?attr/selectableItemBackground"
+            android:drawablePadding="2dp"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center_vertical"
+            android:paddingLeft="8dp"
+            android:paddingStart="8dp"
+            android:paddingRight="4dp"
+            android:paddingEnd="4dp"
+            android:singleLine="true"
+            android:text="@string/home_all_servers"
+            android:textColor="@color/home_gold"
+            android:textSize="14sp"
+            app:drawableEndCompat="@drawable/ic_home_chevron"
+            app:drawableTint="@color/home_gold" />
+    </LinearLayout>
+
+    <!-- Server row -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:minHeight="64dp"
+        android:orientation="horizontal"
+        android:paddingLeft="6dp"
+        android:paddingStart="6dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp">
 
-        <ImageView
-            android:id="@+id/homeServerFlag"
-            android:layout_width="28dp"
-            android:layout_height="20dp"
-            android:layout_marginEnd="12dp"
-            android:importantForAccessibility="no"
-            android:scaleType="fitCenter" />
+        <FrameLayout
+            android:id="@+id/homeServerChip"
+            android:layout_width="36dp"
+            android:layout_height="28dp"
+            android:background="@drawable/bg_home_chip_gold">
+
+            <ImageView
+                android:id="@+id/homeServerBolt"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                app:srcCompat="@drawable/ic_home_bolt"
+                app:tint="@color/home_gold" />
+
+            <TextView
+                android:id="@+id/homeServerRegion"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="sans-serif-medium"
+                android:importantForAccessibility="no"
+                android:letterSpacing="0.03"
+                android:textColor="@color/home_text2"
+                android:textDirection="ltr"
+                android:textSize="12sp"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginLeft="12dp"
+            android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
-                android:id="@+id/homeServerCode"
-                android:layout_width="wrap_content"
+                android:id="@+id/homeServerName"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.04"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
                 android:singleLine="true"
-                android:textColor="@color/servers_text"
-                android:textDirection="ltr"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:text="@string/home_best_performance"
+                android:gravity="start"
+                android:textAlignment="viewStart"
+                android:textColor="@color/home_text"
+                android:textSize="18sp" />
 
             <TextView
                 android:id="@+id/homeServerMeta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:drawablePadding="4dp"
-                android:gravity="start|center_vertical"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:gravity="start"
                 android:textAlignment="viewStart"
-                android:textColor="@color/servers_text2"
-                android:textSize="12.5sp"
-                app:drawableTint="@color/servers_text2" />
-        </LinearLayout>
-
-        <!-- Exit IP: looked up through the tunnel only when tapped, never stored. -->
-        <LinearLayout
-            android:id="@+id/homeExitIpRow"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:background="?attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="end"
-            android:minHeight="44dp"
-            android:orientation="vertical"
-            android:paddingStart="8dp"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/home_exit_ip_label"
-                android:textColor="@color/servers_text2"
+                android:textColor="@color/home_text2"
                 android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/homeExitIpValue"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:ellipsize="middle"
-                android:maxWidth="170dp"
-                android:singleLine="true"
-                android:textSize="13sp" />
         </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/homeServerPin"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/home_server_pin"
+            android:scaleType="center"
+            android:visibility="gone"
+            app:srcCompat="@drawable/ic_server_pin_outline"
+            app:tint="@color/home_text2" />
+
+        <ImageButton
+            android:id="@+id/homeServerAvoid"
+            android:layout_width="48dp"
+            android:layout_marginLeft="8dp"
+            android:layout_marginStart="8dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/home_server_avoid"
+            android:scaleType="center"
+            android:visibility="gone"
+            app:srcCompat="@drawable/ic_server_avoid_outline"
+            app:tint="@color/home_text2" />
     </LinearLayout>
 
+    <!-- Exit IP: looked up through the tunnel only when tapped, never stored. -->
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:orientation="horizontal">
+        android:id="@+id/homeExitIpRow"
+        style="@style/HomeCardRow"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone">
 
         <TextView
-            android:id="@+id/homeServerButton1"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_server_pill"
-            android:clickable="true"
-            android:drawablePadding="8dp"
-            android:ellipsize="end"
-            android:focusable="true"
-            android:gravity="center"
-            android:maxLines="1"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:singleLine="true"
-            android:textColor="@color/servers_text"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            style="@style/HomeCardRowLabel"
+            android:text="@string/home_exit_ip_label" />
+
+        <TextView
+            android:id="@+id/homeExitIpValue"
+            style="@style/HomeCardRowAction"
+            android:ellipsize="middle"
+            android:maxWidth="200dp" />
+    </LinearLayout>
+
+    <!-- While the current server is avoided, its actions take the Exit IP row's slot. -->
+    <LinearLayout
+        android:id="@+id/homeAvoidedRow"
+        style="@style/HomeCardRow"
+        android:background="@drawable/bg_home_row_base"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/homeAvoidedSwitch"
+            style="@style/HomeCardRowAction"
+            android:background="?attr/selectableItemBackground"
+            android:text="@string/home_server_switch_now" />
 
         <Space
-            android:layout_width="10dp"
-            android:layout_height="1dp" />
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
 
         <TextView
-            android:id="@+id/homeServerButton2"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_server_pill"
-            android:clickable="true"
-            android:drawablePadding="8dp"
-            android:ellipsize="end"
-            android:focusable="true"
-            android:gravity="center"
-            android:maxLines="1"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:singleLine="true"
-            android:textColor="@color/servers_text"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:id="@+id/homeAvoidedUndo"
+            style="@style/HomeCardRowAction"
+            android:background="?attr/selectableItemBackground"
+            android:textColor="@color/home_text" />
     </LinearLayout>
+
+    <!-- LAN sharing: opens the proxy details in a sheet. -->
+    <LinearLayout
+        android:id="@+id/homeSharingRow"
+        style="@style/HomeCardRow"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <TextView
+            style="@style/HomeCardRowLabel"
+            android:text="@string/home_sharing_label" />
+
+        <TextView
+            style="@style/HomeCardRowAction"
+            android:text="@string/home_sharing_details" />
+    </LinearLayout>
+
+    <!-- Connecting: indeterminate gold bar -->
+    <FrameLayout
+        android:id="@+id/homeProgress"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginBottom="4dp"
+        android:background="@drawable/bg_home_prog_track"
+        android:importantForAccessibility="no"
+        android:visibility="gone">
+
+        <View
+            android:id="@+id/homeProgressFill"
+            android:layout_width="120dp"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_home_prog_fill" />
+    </FrameLayout>
+
+    <Space
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:minHeight="12dp" />
+
+    <TextView
+        android:id="@+id/homeConnectButton"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:background="@drawable/bg_home_btn_gold"
+        android:clickable="true"
+        android:focusable="true"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center"
+        android:singleLine="true"
+        android:text="@string/home_connect"
+        android:textColor="@color/home_on_gold"
+        android:textSize="16sp" />
 </LinearLayout>

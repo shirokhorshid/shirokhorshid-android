@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home screen and bottom bar tokens (from the approved H mockup, dark only) -->
+    <color name="home_bg">#111214</color>
+    <color name="home_s1">#1B1D20</color>
+    <color name="home_s2">#25282C</color>
+    <color name="home_line">#2C2F34</color>
+    <color name="home_text">#ECEBE7</color>
+    <color name="home_text2">#9D9B96</color>
+    <color name="home_text3">#85837E</color>
+    <color name="home_green">#6FD08F</color>
+    <color name="home_gold">#E3B23C</color>
+    <!-- gold at 16% -->
+    <color name="home_gold_bg">#29E3B23C</color>
+    <color name="home_on_gold">#2A1F05</color>
+    <color name="home_warn">#E6C07B</color>
+    <color name="home_nav_bg">#16181A</color>
+    <!-- white at 10%, the neutral button's hairline -->
+    <color name="home_hairline">#1AFFFFFF</color>
+    <color name="home_ripple">#1FFFFFFF</color>
+    <color name="home_ripple_on_gold">#262A1F05</color>
+    <!-- top wash: green at 13% / gold at 10%, fading to clear -->
+    <color name="home_wash_green">#216FD08F</color>
+    <color name="home_wash_gold">#1AE3B23C</color>
+    <color name="home_clear">#00111214</color>
+</resources>

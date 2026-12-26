@@ -2,17 +2,20 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <!-- Enabled only while connected. -->
+    <item
+        android:id="@+id/menu_open_browser"
+        android:enabled="false"
+        android:icon="@drawable/ic_home_open_browser"
+        android:title="@string/open_browser"
+        app:iconTint="@color/home_toolbar_icon"
+        app:showAsAction="always" />
+
     <item
         android:id="@+id/menu_psiphon_bump"
         android:title=""
         android:icon="@drawable/ic_contactless"
         android:visible="false"
-        app:showAsAction="always" />
-
-    <item
-        android:id="@+id/menu_psiphon_version"
-        android:title=""
-        app:actionLayout="@layout/menu_psiphon_version"
         app:showAsAction="always" />
 
 </menu>
