@@ -172,6 +172,15 @@ public class HomeTabFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         statusViewImage = view.findViewById(R.id.statusViewImage);
+        // Keep the emblem at the same point in the viewport as the status and server
+        // rows change height. On compact screens, keep it inside the available gap.
+        View stage = view.findViewById(R.id.homeEmblemStage);
+        stage.addOnLayoutChangeListener((v, left, top, right, bottom, oldL, oldT, oldR, oldB) -> {
+            int center = Math.round(view.getHeight() * 0.36f);
+            int space = Math.max(0, v.getHeight() - statusViewImage.getHeight());
+            int offset = center - top - statusViewImage.getHeight() / 2;
+            statusViewImage.setTranslationY(Math.max(0, Math.min(space, offset)) - statusViewImage.getTop());
+        });
 
         stateIcon = view.findViewById(R.id.homeStateIcon);
         stateTitle = view.findViewById(R.id.homeStateTitle);
