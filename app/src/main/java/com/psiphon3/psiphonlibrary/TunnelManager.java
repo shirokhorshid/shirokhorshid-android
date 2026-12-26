@@ -2465,6 +2465,10 @@ public class TunnelManager implements PsiphonTunnel.HostService, VpnManager.VpnS
             public void run() {
                 MyLog.i(R.string.http_proxy_running, MyLog.Sensitivity.NOT_SENSITIVE, port);
                 m_tunnelState.listeningLocalHttpProxyPort = port;
+                // A late proxy notice must reach a Home screen that is already connected.
+                if (m_tunnelState.isConnected() && !m_isStopping.get()) {
+                    sendClientMessage(ServiceToClientMessage.TUNNEL_CONNECTION_STATE.ordinal(), getTunnelStateBundle());
+                }
 
                 final AppPreferences multiProcessPreferences = new AppPreferences(getContext());
                 multiProcessPreferences.put(

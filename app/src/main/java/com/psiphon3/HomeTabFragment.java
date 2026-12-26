@@ -71,7 +71,6 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.psiphon3.psiphonlibrary.DataTransferStats;
 import com.psiphon3.psiphonlibrary.DisguiseManager;
-import com.psiphon3.psiphonlibrary.ExitIpLookup;
 import com.psiphon3.psiphonlibrary.LocalizedActivities;
 import com.psiphon3.psiphonlibrary.PsiphonConstants;
 import com.psiphon3.psiphonlibrary.RegionListPreference;
@@ -94,11 +93,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-import io.reactivex.Single;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.disposables.CompositeDisposable;
-import io.reactivex.disposables.Disposable;
-import io.reactivex.schedulers.Schedulers;
 
 public class HomeTabFragment extends Fragment {
     private static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
@@ -156,19 +152,9 @@ public class HomeTabFragment extends Fragment {
     // Tray keeps listeners in a WeakHashMap: hold a strong reference.
     private final OnTrayPreferenceChangeListener serverStoreListener = items -> renderCard();
 
-    // Exit IP on the card: looked up only when tapped, kept in memory for the current server.
-    private enum ExitIpState { IDLE, CHECKING, SHOWN, FAILED }
     private View exitIpRow;
     private TextView exitIpValue;
-    private ExitIpState exitIpState = ExitIpState.IDLE;
-    @Nullable
-    private String exitIp;
-    // The server code the exit IP state belongs to; a different server resets it.
-    @Nullable
-    private String exitIpCode;
-    @Nullable
-    private Disposable exitIpLookup;
-    private int tunnelHttpProxyPort = 0;
+    private final CompositeDisposable connectionSubscriptions = new CompositeDisposable();
 
     // LAN sharing: details live in a bottom sheet opened from the card's Sharing row.
     @Nullable
@@ -235,18 +221,52 @@ public class HomeTabFragment extends Fragment {
         render();
     }
 
+    // Keep the connection up to date while another tab is visible, so a successful
+    // connection can begin its IP check before the user returns to Home.
+    @Override
+    public void onStart() {
+        super.onStart();
+        serverStore.registerListener(serverStoreListener);
+        connectionSubscriptions.add(viewModel.exitIp.changes().subscribe(state -> bindExitIp()));
+        LocalizedActivities.AppCompatActivity activity =
+                (LocalizedActivities.AppCompatActivity) requireActivity();
+        connectionSubscriptions.add(activity.getTunnelServiceInteractor().tunnelStateFlowable()
+                .observeOn(AndroidSchedulers.mainThread())
+                .doOnNext(tunnelState -> {
+                    // UNKNOWN can mean shutdown or a rebind. Never keep showing a
+                    // connected tunnel or its actions after losing confirmation.
+                    tunnelBusy = tunnelState.isUnknown();
+                    if (tunnelBusy && uiState != UiState.CONNECTED && uiState != UiState.UNKNOWN) {
+                        applyButtonEnabled();
+                        return;
+                    }
+                    lastTunnelState = tunnelState;
+                    tunnelConnected = tunnelState.isRunning() && tunnelState.connectionData().isConnected();
+                    if (!tunnelBusy && !tunnelConnected) viewModel.exitIp.reset();
+                    render();
+                })
+                .subscribe());
+    }
+
+    @Override
+    public void onStop() {
+        connectionSubscriptions.clear();
+        serverStore.unregisterListener(serverStoreListener);
+        lastTunnelState = null;
+        tunnelConnected = false;
+        super.onStop();
+    }
+
     @Override
     public void onPause() {
         super.onPause();
         compositeDisposable.clear();
-        serverStore.unregisterListener(serverStoreListener);
         stopAnimations();
     }
 
     @Override
     public void onResume() {
         super.onResume();
-        serverStore.registerListener(serverStoreListener);
         applyEmblemArt();
         // Animations were stopped in onPause; redraw the kept state to restart them.
         render();
@@ -268,31 +288,12 @@ public class HomeTabFragment extends Fragment {
                     }
                 })
                 .subscribe());
-
-        // Observe tunnel state changes and update the dashboard.
-        compositeDisposable.add(activity.getTunnelServiceInteractor().tunnelStateFlowable()
-                .observeOn(AndroidSchedulers.mainThread())
-                .doOnNext(tunnelState -> {
-                    // UNKNOWN can mean shutdown or a rebind. Never keep showing a
-                    // connected tunnel or its actions after losing confirmation.
-                    tunnelBusy = tunnelState.isUnknown();
-                    if (tunnelBusy && uiState != UiState.CONNECTED && uiState != UiState.UNKNOWN) {
-                        applyButtonEnabled();
-                        return;
-                    }
-                    lastTunnelState = tunnelState;
-                    tunnelConnected = tunnelState.isRunning() && tunnelState.connectionData().isConnected();
-                    tunnelHttpProxyPort = tunnelConnected ? tunnelState.connectionData().httpPort() : 0;
-                    render();
-                })
-                .subscribe());
     }
 
     @Override
     public void onDestroy() {
         super.onDestroy();
         compositeDisposable.dispose();
-        resetExitIp(null);
         stopAnimations();
         if (lanProxySheet != null) {
             lanProxySheet.dismiss();
@@ -384,7 +385,7 @@ public class HomeTabFragment extends Fragment {
             // Reserve the line while waiting for the first sample to avoid a layout jump.
             metaStats.setVisibility(View.INVISIBLE);
         }
-        if (spin) {
+        if (spin && isResumed()) {
             if (spinAnimator == null) {
                 spinAnimator = ObjectAnimator.ofFloat(stateIcon, View.ROTATION, 0f, 360f);
                 spinAnimator.setDuration(1000);
@@ -523,8 +524,8 @@ public class HomeTabFragment extends Fragment {
         ServerHistoryStore.Current current = tunnelConnected ? serverStore.getCurrent() : null;
         boolean avoided = false;
         if (current == null) {
+            if (tunnelConnected) viewModel.exitIp.reset();
             avoidUndoSnapshot = null;
-            resetExitIp(null);
             bindTarget(context, all);
         } else {
             avoided = bindCurrentServer(context, current);
@@ -582,10 +583,6 @@ public class HomeTabFragment extends Fragment {
 
     /** Connected through a known server. Returns true when that server is avoided. */
     private boolean bindCurrentServer(Context context, ServerHistoryStore.Current current) {
-        if (!current.code.equals(exitIpCode)) {
-            resetExitIp(current.code);
-        }
-        bindExitIp();
         ServerHistoryStore.Entry entry = serverStore.get(current.code);
         ServerHistoryStore.State state = entry != null ? entry.state : ServerHistoryStore.State.NONE;
         String region = entry != null && !TextUtils.isEmpty(entry.region) ? entry.region : current.region;
@@ -630,6 +627,10 @@ public class HomeTabFragment extends Fragment {
             return true;
         }
 
+        TunnelState.ConnectionData connection = lastTunnelState.connectionData();
+        viewModel.exitIp.connected(current.code, current.connectedAt, connection.httpPort(),
+                connection.isLanSharingEnabled());
+        bindExitIp();
         serverMeta.setText(codeAndProtocol(context, current.code, protocol));
         serverName.setAlpha(1f);
         boolean pinned = state == ServerHistoryStore.State.PINNED;
@@ -943,30 +944,20 @@ public class HomeTabFragment extends Fragment {
         return data.isLanSharingEnabled() && (data.httpPort() > 0 || data.socksPort() > 0);
     }
 
-    /** Forgets the exit IP (and cancels a lookup), e.g. when the server changes. */
-    private void resetExitIp(@Nullable String code) {
-        if (exitIpLookup != null) {
-            exitIpLookup.dispose();
-            exitIpLookup = null;
-        }
-        exitIpState = ExitIpState.IDLE;
-        exitIp = null;
-        exitIpCode = code;
-    }
-
     private void bindExitIp() {
         if (exitIpValue == null) {
             return;
         }
         Context context = exitIpValue.getContext();
         int color;
-        switch (exitIpState) {
+        ExitIpCheck.State state = viewModel.exitIp.state();
+        switch (state) {
             case CHECKING:
                 exitIpValue.setText(R.string.home_exit_ip_checking);
                 color = R.color.home_text2;
                 break;
             case SHOWN:
-                exitIpValue.setText(ServerUi.ltr(exitIp));
+                exitIpValue.setText(ServerUi.ltr(viewModel.exitIp.address()));
                 color = R.color.home_text;
                 break;
             case FAILED:
@@ -979,19 +970,20 @@ public class HomeTabFragment extends Fragment {
                 break;
         }
         exitIpValue.setTextColor(ContextCompat.getColor(context, color));
-        exitIpValue.setTypeface(exitIpState == ExitIpState.SHOWN
+        exitIpValue.setTypeface(state == ExitIpCheck.State.SHOWN
                 ? android.graphics.Typeface.MONOSPACE : MEDIUM);
-        exitIpRow.setEnabled(exitIpState != ExitIpState.CHECKING);
+        exitIpRow.setEnabled(state != ExitIpCheck.State.CHECKING);
         exitIpRow.setContentDescription(getString(R.string.home_exit_ip_label) + ", "
                 + exitIpValue.getText());
     }
 
     private void onExitIpTapped() {
         Context context = getContext();
-        if (context == null || exitIpCode == null) {
+        if (context == null || !tunnelConnected) {
             return;
         }
-        if (exitIpState == ExitIpState.SHOWN && exitIp != null) {
+        String exitIp = viewModel.exitIp.address();
+        if (exitIp != null) {
             ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
             if (clipboard != null) {
                 clipboard.setPrimaryClip(ClipData.newPlainText(
@@ -1003,32 +995,7 @@ public class HomeTabFragment extends Fragment {
             }
             return;
         }
-        if (exitIpState == ExitIpState.CHECKING) {
-            return;
-        }
-        int port = tunnelHttpProxyPort;
-        AppPreferences prefs = new AppPreferences(context);
-        boolean sharing = prefs.getBoolean(getString(R.string.shareProxyOnNetworkPreference), false);
-        String user = sharing ? prefs.getString(getString(R.string.shareProxyOnNetworkUsernamePreference), "").trim() : null;
-        String password = sharing ? prefs.getString(getString(R.string.shareProxyOnNetworkPasswordPreference), "") : null;
-        String code = exitIpCode;
-        exitIpState = ExitIpState.CHECKING;
-        bindExitIp();
-        exitIpLookup = Single.fromCallable(() -> ExitIpLookup.lookup(port, user, password))
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(ip -> {
-                    if (code.equals(exitIpCode)) {
-                        exitIp = ip;
-                        exitIpState = ExitIpState.SHOWN;
-                        bindExitIp();
-                    }
-                }, e -> {
-                    if (code.equals(exitIpCode)) {
-                        exitIpState = ExitIpState.FAILED;
-                        bindExitIp();
-                    }
-                });
+        viewModel.exitIp.retry();
     }
 
     /** Restarts the tunnel so it reconnects with the updated avoided list. */

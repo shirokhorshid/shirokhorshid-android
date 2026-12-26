@@ -182,7 +182,7 @@
             app:drawableTint="@color/home_text2" />
     </LinearLayout>
 
-    <!-- Exit IP: looked up through the tunnel only when tapped, never stored. -->
+    <!-- Exit IP: checked through the tunnel once per connection, tap to retry or copy. -->
     <LinearLayout
         android:id="@+id/homeExitIpRow"
         style="@style/HomeCardRow"

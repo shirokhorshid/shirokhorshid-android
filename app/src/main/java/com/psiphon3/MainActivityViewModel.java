@@ -35,6 +35,7 @@ import com.psiphon3.log.LoggingContentProvider;
 import com.psiphon3.log.LogsDataSourceFactory;
 import com.psiphon3.log.LogsLastEntryHelper;
 import com.psiphon3.log.MyLog;
+import com.psiphon3.psiphonlibrary.ExitIpLookup;
 import com.psiphon3.psiphonlibrary.UpstreamProxySettings;
 
 import io.reactivex.BackpressureStrategy;
@@ -51,9 +52,11 @@ public class MainActivityViewModel extends AndroidViewModel implements DefaultLi
     private final ContentObserver loggingObserver;
     // Keep the exact preview across rotation while the legacy document picker is open.
     Bitmap pendingStatsImage;
+    final ExitIpCheck exitIp;
 
     public MainActivityViewModel(@NonNull Application application) {
         super(application);
+        exitIp = new ExitIpCheck((port, sharing) -> ExitIpLookup.request(application, port, sharing));
         LogsLastEntryHelper logsLastEntryHelper = new LogsLastEntryHelper(application.getContentResolver());
         LogsDataSourceFactory logsDataSourceFactory = new LogsDataSourceFactory(application.getContentResolver());
 
@@ -93,6 +96,7 @@ public class MainActivityViewModel extends AndroidViewModel implements DefaultLi
 
     @Override
     protected void onCleared() {
+        exitIp.reset();
         super.onCleared();
         getApplication().getContentResolver().unregisterContentObserver(loggingObserver);
     }
