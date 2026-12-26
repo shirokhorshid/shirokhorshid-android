@@ -3,7 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/serversRoot"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/servers_bg">
 
     <LinearLayout
         android:id="@+id/serversContent"
@@ -17,7 +18,7 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:clipToPadding="false"
-            android:paddingBottom="16dp" />
+            android:paddingBottom="24dp" />
     </LinearLayout>
 
     <LinearLayout
@@ -37,8 +38,7 @@
             android:layout_marginBottom="18dp"
             android:importantForAccessibility="no"
             app:srcCompat="@drawable/ic_servers"
-            app:tint="#5A5A5A"
-            />
+            app:tint="@color/servers_text3" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -47,7 +47,8 @@
             android:gravity="center"
             android:text="@string/servers_empty_title"
             android:textColor="@color/servers_text"
-            android:textSize="17sp" />
+            android:fontFamily="sans-serif-medium"
+            android:textSize="18sp" />
 
         <TextView
             android:layout_width="wrap_content"

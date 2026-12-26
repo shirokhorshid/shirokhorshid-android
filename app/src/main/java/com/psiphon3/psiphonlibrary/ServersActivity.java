@@ -2,7 +2,13 @@ package com.psiphon3.psiphonlibrary;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -26,6 +32,7 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.snackbar.Snackbar;
 import com.psiphon3.R;
@@ -57,6 +64,9 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
     private View emptyView;
     private boolean isEmpty = true;
     private boolean dragging = false;
+    /** The pinned row being dragged, if any: it keeps its lifted look until dropped. */
+    @Nullable
+    private RowHolder dragHolder;
     @Nullable
     private AlertDialog clearDialog;
     @Nullable
@@ -100,6 +110,31 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
         list.setAdapter(adapter);
         itemTouchHelper = new ItemTouchHelper(new DragCallback());
         itemTouchHelper.attachToRecyclerView(list);
+    }
+
+    /**
+     * A row's slice of its section card: top corners on the first row, bottom corners
+     * on the last, and a ripple clipped to that shape.
+     */
+    private static Drawable cardRowBackground(Context c, boolean first, boolean last) {
+        float r = ServerUi.dp(c, 24);
+        float top = first ? r : 0;
+        float bottom = last ? r : 0;
+        float[] radii = {top, top, top, top, bottom, bottom, bottom, bottom};
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(ContextCompat.getColor(c, R.color.servers_surface));
+        shape.setCornerRadii(radii);
+        int ripple = ContextCompat.getColor(c, R.color.servers_ripple);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            return new RippleDrawable(ColorStateList.valueOf(ripple), shape, null);
+        }
+        GradientDrawable pressed = new GradientDrawable();
+        pressed.setColor(ContextCompat.getColor(c, R.color.servers_surface2));
+        pressed.setCornerRadii(radii);
+        StateListDrawable states = new StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_pressed}, pressed);
+        states.addState(new int[0], shape);
+        return states;
     }
 
     @Override
@@ -188,7 +223,7 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
         }
         if (!pinned.isEmpty()) {
             items.add(Item.section(getString(R.string.servers_section_pinned),
-                    getString(R.string.servers_section_pinned_hint), false));
+                    getString(R.string.servers_section_pinned_hint)));
             for (Entry e : pinned) {
                 items.add(Item.row(e));
             }
@@ -199,7 +234,7 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
         }
         if (!recent.isEmpty()) {
             items.add(Item.section(getString(R.string.servers_section_recent),
-                    getString(R.string.servers_section_recent_hint), false));
+                    getString(R.string.servers_section_recent_hint)));
             for (Entry e : recent) {
                 items.add(Item.row(e));
             }
@@ -208,7 +243,7 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
         }
         if (!avoided.isEmpty()) {
             items.add(Item.section(getString(R.string.servers_section_avoided),
-                    ServerUi.number(avoided.size()), true));
+                    ServerUi.number(avoided.size())));
             for (Entry e : avoided) {
                 items.add(Item.row(e));
             }
@@ -306,6 +341,8 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
         View v = LayoutInflater.from(sheet.getContext()).inflate(R.layout.bottom_sheet_server, null);
         sheet.setContentView(v);
         sheet.setOnShowListener(d -> {
+            // Keep all actions reachable even when the text wraps onto multiple lines.
+            sheet.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
             // Let the sheet's own rounded background show.
             View container = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet);
             if (container != null) {
@@ -370,6 +407,7 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
         }
         ((TextView) option.findViewById(R.id.sheetOptionTitle)).setText(titleRes);
         ((TextView) option.findViewById(R.id.sheetOptionSub)).setText(subRes);
+        option.setSelected(selected);
         option.setOnClickListener(x -> onClick.run());
     }
 
@@ -385,18 +423,16 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
         final int type;
         String title;
         String hint;
-        boolean muted;
         Entry entry;
 
         private Item(int type) {
             this.type = type;
         }
 
-        static Item section(String title, String hint, boolean muted) {
+        static Item section(String title, String hint) {
             Item i = new Item(TYPE_SECTION);
             i.title = title;
             i.hint = hint;
-            i.muted = muted;
             return i;
         }
 
@@ -441,9 +477,10 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
         void move(int from, int to) {
             items.add(to, items.remove(from));
             notifyItemMoved(from, to);
-            // Keep the rank numbers right while dragging, without rebinding whole rows.
-            notifyItemChanged(from, PAYLOAD_RANK);
-            notifyItemChanged(to, PAYLOAD_RANK);
+            // Keep the rank numbers, card corners and dividers right while
+            // dragging, without rebinding whole rows. Every row between the
+            // two positions shifts, so refresh the whole range.
+            notifyItemRangeChanged(Math.min(from, to), Math.abs(from - to) + 1, PAYLOAD_RANK);
         }
 
         List<String> pinnedCodesInOrder() {
@@ -484,7 +521,9 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position,
                                      @NonNull List<Object> payloads) {
             if (payloads.contains(PAYLOAD_RANK) && holder instanceof RowHolder) {
-                ((RowHolder) holder).rank.setText(ServerUi.number(rankOf(position)));
+                RowHolder row = (RowHolder) holder;
+                row.rank.setText(ServerUi.number(rankOf(position)));
+                row.bindCardShape(isFirstInCard(position), isLastInCard(position));
                 return;
             }
             onBindViewHolder(holder, position);
@@ -500,8 +539,19 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
             } else if (holder instanceof FooterHolder) {
                 ((FooterHolder) holder).text.setText(item.title);
             } else {
-                ((RowHolder) holder).bind(item.entry, rankOf(position));
+                RowHolder row = (RowHolder) holder;
+                row.bind(item.entry, rankOf(position));
+                row.bindCardShape(isFirstInCard(position), isLastInCard(position));
             }
+        }
+
+        /** Rows sit in one card per section; anything else (label, hint, footer) breaks it. */
+        private boolean isFirstInCard(int position) {
+            return position == 0 || items.get(position - 1).type != Item.TYPE_ROW;
+        }
+
+        private boolean isLastInCard(int position) {
+            return position == items.size() - 1 || items.get(position + 1).type != Item.TYPE_ROW;
         }
 
         private int rankOf(int position) {
@@ -527,8 +577,6 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
 
         void bind(Item item) {
             title.setText(item.title);
-            title.setTextColor(ContextCompat.getColor(title.getContext(),
-                    item.muted ? R.color.servers_text2 : R.color.servers_accent));
             hint.setText(item.hint);
         }
     }
@@ -552,6 +600,8 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
     }
 
     private class RowHolder extends RecyclerView.ViewHolder {
+        final View content;
+        final View divider;
         final View handle;
         final TextView rank;
         final ImageView flag;
@@ -562,10 +612,14 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
         final TextView meta;
         final ImageView pin;
         Entry entry;
+        boolean cardFirst;
+        boolean cardLast;
 
         @SuppressLint("ClickableViewAccessibility")
         RowHolder(View v) {
             super(v);
+            content = v.findViewById(R.id.serverRowContent);
+            divider = v.findViewById(R.id.serverDivider);
             handle = v.findViewById(R.id.serverDragHandle);
             rank = v.findViewById(R.id.serverRank);
             flag = v.findViewById(R.id.serverFlag);
@@ -611,8 +665,8 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
             boolean isPinned = e.state == State.PINNED;
             boolean isAvoided = e.state == State.AVOIDED;
 
-            ViewCompat.setPaddingRelative(itemView, ServerUi.dp(c, isPinned ? 4 : 16),
-                    itemView.getPaddingTop(), ViewCompat.getPaddingEnd(itemView), itemView.getPaddingBottom());
+            ViewCompat.setPaddingRelative(content, ServerUi.dp(c, isPinned ? 4 : 16),
+                    content.getPaddingTop(), ViewCompat.getPaddingEnd(content), content.getPaddingBottom());
             handle.setVisibility(isPinned ? View.VISIBLE : View.GONE);
             rank.setVisibility(isPinned ? View.VISIBLE : View.GONE);
             rank.setText(ServerUi.number(rankNumber));
@@ -660,12 +714,34 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
                 descRes = R.string.servers_avoided_desc;
             } else {
                 iconRes = R.drawable.ic_server_pin_outline;
-                colorRes = R.color.servers_text3;
+                colorRes = R.color.servers_text2;
                 descRes = R.string.servers_pin_desc;
             }
             pin.setImageResource(iconRes);
             ImageViewCompat.setImageTintList(pin, ContextCompat.getColorStateList(c, colorRes));
             pin.setContentDescription(c.getString(descRes));
+        }
+
+        void bindCardShape(boolean first, boolean last) {
+            cardFirst = first;
+            cardLast = last;
+            if (this == dragHolder) {
+                return;
+            }
+            ViewCompat.setBackground(itemView, cardRowBackground(itemView.getContext(), first, last));
+            divider.setVisibility(first ? View.GONE : View.VISIBLE);
+        }
+
+        void setLifted(boolean lifted) {
+            if (lifted) {
+                itemView.setBackgroundResource(R.drawable.bg_server_dragging);
+                divider.setVisibility(View.GONE);
+                ViewCompat.setElevation(itemView, ServerUi.dp(itemView.getContext(), 6));
+            } else {
+                ViewCompat.setElevation(itemView, 0);
+                ViewCompat.setBackground(itemView, cardRowBackground(itemView.getContext(), cardFirst, cardLast));
+                divider.setVisibility(cardFirst ? View.GONE : View.VISIBLE);
+            }
         }
     }
 
@@ -716,22 +792,27 @@ public class ServersActivity extends LocalizedActivities.AppCompatActivity {
         @Override
         public void onSelectedChanged(@Nullable RecyclerView.ViewHolder holder, int actionState) {
             super.onSelectedChanged(holder, actionState);
-            if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && holder != null) {
+            if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && holder instanceof RowHolder) {
                 dragging = true;
-                holder.itemView.setBackgroundResource(R.drawable.bg_server_dragging);
-                ViewCompat.setElevation(holder.itemView, ServerUi.dp(holder.itemView.getContext(), 6));
+                dragHolder = (RowHolder) holder;
+                dragHolder.setLifted(true);
             }
         }
 
         @Override
         public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder holder) {
             super.clearView(recyclerView, holder);
-            ViewCompat.setElevation(holder.itemView, 0);
-            android.util.TypedValue tv = new android.util.TypedValue();
-            if (getTheme().resolveAttribute(androidx.appcompat.R.attr.selectableItemBackground, tv, true)) {
-                holder.itemView.setBackgroundResource(tv.resourceId);
-            } else {
-                holder.itemView.setBackground(null);
+            if (holder == dragHolder) {
+                dragHolder = null;
+            }
+            if (holder instanceof RowHolder) {
+                RowHolder row = (RowHolder) holder;
+                int pos = row.getAdapterPosition();
+                if (pos != RecyclerView.NO_POSITION) {
+                    row.cardFirst = adapter.isFirstInCard(pos);
+                    row.cardLast = adapter.isLastInCard(pos);
+                }
+                row.setLifted(false);
             }
             // Not during this layout pass: reload() calls notifyDataSetChanged().
             recyclerView.post(() -> {

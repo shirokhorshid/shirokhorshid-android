@@ -1,20 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Beast mode "Parallel attempts" row. Mirrors androidx.preference's
-  preference_widget_seekbar_material so it matches the stock settings rows,
-  with a stop-tick seekbar and a warning line under the slider.
+  Beast mode "Parallel attempts" row. Mirrors settings_preference_row (the H
+  settings row) with a stop-tick seekbar and a warning line under the slider.
 -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="?android:attr/listPreferredItemHeightSmall"
+    android:minHeight="56dp"
     android:gravity="center_vertical"
-    android:paddingLeft="?android:attr/listPreferredItemPaddingLeft"
-    android:paddingStart="?android:attr/listPreferredItemPaddingStart"
-    android:paddingRight="?android:attr/listPreferredItemPaddingRight"
-    android:paddingEnd="?android:attr/listPreferredItemPaddingEnd"
-    android:background="?android:attr/selectableItemBackground"
+    android:paddingLeft="16dp"
+    android:paddingStart="16dp"
+    android:paddingRight="16dp"
+    android:paddingEnd="16dp"
+    android:background="?attr/selectableItemBackground"
     android:clipChildren="false"
     android:clipToPadding="false"
     android:baselineAligned="false">
@@ -25,8 +24,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp"
+        android:layout_marginTop="14dp"
+        android:layout_marginBottom="6dp"
         android:clipChildren="false"
         android:clipToPadding="false">
 
@@ -35,7 +34,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:singleLine="true"
-            android:textAppearance="?android:attr/textAppearanceListItem"
+            android:gravity="start"
+            android:textAlignment="viewStart"
+            style="@style/SettingsRowTitle"
             android:ellipsize="marquee"/>
 
         <TextView
@@ -43,10 +44,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="start"
+            android:layout_marginTop="2dp"
             android:textAlignment="viewStart"
-            android:textColor="?android:attr/textColorSecondary"
             android:maxLines="4"
-            style="@style/PreferenceSummaryTextStyle"/>
+            style="@style/SettingsRowSummary"/>
 
         <androidx.preference.UnPressableLinearLayout
             android:layout_width="match_parent"
@@ -83,7 +84,9 @@
                 android:layout_height="wrap_content"
                 android:gravity="end"
                 android:singleLine="true"
-                android:textAppearance="?android:attr/textAppearanceListItem"/>
+                android:fontFamily="sans-serif-medium"
+                android:textColor="@color/home_text"
+                android:textSize="16sp"/>
 
         </androidx.preference.UnPressableLinearLayout>
 
@@ -92,11 +95,13 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="start"
+            android:paddingRight="16dp"
             android:paddingEnd="16dp"
+            android:paddingBottom="8dp"
             android:textAlignment="viewStart"
-            android:textColor="@color/beast_mode_workers_note"
-            android:visibility="gone"
-            style="@style/PreferenceSummaryTextStyle"/>
+            android:textColor="@color/home_warn"
+            android:textSize="14sp"
+            android:visibility="gone"/>
 
     </LinearLayout>
 </LinearLayout>

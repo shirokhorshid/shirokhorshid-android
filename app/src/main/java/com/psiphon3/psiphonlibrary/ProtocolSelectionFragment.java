@@ -14,6 +14,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.preference.CheckBoxPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
@@ -120,14 +122,14 @@ public class ProtocolSelectionFragment extends PreferenceFragmentCompat {
         mNote.setIconSpaceReserved(false);
         screen.addPreference(mNote);
 
-        TypedValue accent = new TypedValue();
-        context.getTheme().resolveAttribute(R.attr.colorAccent, accent, true);
+        // Group headers are emphasised with weight, not colour: gold is for controls only.
+        int headerColor = ContextCompat.getColor(context, R.color.home_text);
         for (CustomTunnelProtocols.Family family : CustomTunnelProtocols.FAMILIES) {
             // Header row that ticks or clears the whole group; styled like a category title.
             SpannableString headerTitle = new SpannableString(getString(family.titleRes));
             headerTitle.setSpan(new StyleSpan(Typeface.BOLD), 0, headerTitle.length(),
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            headerTitle.setSpan(new ForegroundColorSpan(accent.data), 0, headerTitle.length(),
+            headerTitle.setSpan(new ForegroundColorSpan(headerColor), 0, headerTitle.length(),
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             CheckBoxPreference groupBox = new ProtocolRow(context, false);
             groupBox.setPersistent(false);
@@ -270,6 +272,12 @@ public class ProtocolSelectionFragment extends PreferenceFragmentCompat {
             entry.getValue().setSummary(getString(R.string.customProtocolsGroupCount,
                     ticked, groupProtocols.length));
         }
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        PsiphonPreferenceFragmentCompat.applySettingsStyle(this);
     }
 
     @Override

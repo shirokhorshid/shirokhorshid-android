@@ -1,118 +1,150 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- One server inside a section card. The card shape (corners on the first and last
+     row) and the bounded ripple are set in code; the divider shows on all but the first. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/serverRow"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
-    android:gravity="center_vertical"
-    android:minHeight="64dp"
-    android:orientation="horizontal"
-    android:paddingStart="4dp"
-    android:paddingTop="10dp"
-    android:paddingEnd="8dp"
-    android:paddingBottom="10dp">
-
-    <ImageView
-        android:id="@+id/serverDragHandle"
-        android:layout_width="32dp"
-        android:layout_height="40dp"
-        android:contentDescription="@string/servers_drag_handle_desc"
-        android:scaleType="center"
-        app:srcCompat="@drawable/ic_server_drag"
-        app:tint="@color/servers_text3" />
-
-    <TextView
-        android:id="@+id/serverRank"
-        android:layout_width="20dp"
-        android:layout_height="20dp"
-        android:layout_marginEnd="12dp"
-        android:background="@drawable/bg_server_rank"
-        android:gravity="center"
-        android:textColor="@color/servers_accent"
-        android:textSize="11sp"
-        android:textStyle="bold" />
-
-    <ImageView
-        android:id="@+id/serverFlag"
-        android:layout_width="28dp"
-        android:layout_height="20dp"
-        android:layout_marginEnd="12dp"
-        android:importantForAccessibility="no"
-        android:scaleType="fitCenter" />
+    android:layout_marginStart="12dp"
+    android:layout_marginEnd="12dp"
+    android:clickable="true"
+    android:focusable="true">
 
     <LinearLayout
-        android:layout_width="0dp"
+        android:id="@+id/serverRowContent"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:gravity="center_vertical"
+        android:minHeight="64dp"
+        android:orientation="horizontal"
+        android:paddingLeft="16dp"
+        android:paddingStart="16dp"
+        android:paddingTop="8dp"
+        android:paddingRight="8dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="8dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/serverCode"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.04"
-                android:singleLine="true"
-                android:textColor="@color/servers_text"
-                android:textDirection="ltr"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/serverUnavailable"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:background="@drawable/bg_server_chip"
-                android:paddingStart="7dp"
-                android:paddingEnd="7dp"
-                android:singleLine="true"
-                android:text="@string/servers_unavailable"
-                android:textColor="@color/servers_warn"
-                android:textSize="11sp"
-                android:visibility="gone" />
-
-            <Space
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <TextView
-                android:id="@+id/serverTime"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:singleLine="true"
-                android:textColor="@color/servers_text2"
-                android:textSize="12sp" />
-        </LinearLayout>
+        <ImageView
+            android:id="@+id/serverDragHandle"
+            android:layout_width="40dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/servers_drag_handle_desc"
+            android:scaleType="center"
+            app:srcCompat="@drawable/ic_server_drag"
+            app:tint="@color/servers_text3" />
 
         <TextView
-            android:id="@+id/serverMeta"
-            android:layout_width="match_parent"
+            android:id="@+id/serverRank"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginRight="12dp"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/bg_server_rank"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:textColor="@color/servers_accent"
+            android:textSize="12sp" />
+
+        <ImageView
+            android:id="@+id/serverFlag"
+            android:layout_width="28dp"
+            android:layout_height="20dp"
+            android:layout_marginRight="12dp"
+            android:layout_marginEnd="12dp"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
+
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:ellipsize="end"
-            android:gravity="start"
-            android:singleLine="true"
-            android:textAlignment="viewStart"
-            android:textColor="@color/servers_text2"
-            android:textSize="12.5sp" />
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/serverCode"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:letterSpacing="0.04"
+                    android:singleLine="true"
+                    android:textColor="@color/servers_text"
+                    android:textDirection="ltr"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/serverUnavailable"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="8dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_server_chip"
+                    android:paddingStart="8dp"
+                    android:paddingTop="2dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="2dp"
+                    android:singleLine="true"
+                    android:text="@string/servers_unavailable"
+                    android:textColor="@color/servers_warn"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/serverTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="8dp"
+                    android:layout_marginStart="8dp"
+                    android:singleLine="true"
+                    android:textColor="@color/servers_text3"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/serverMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:gravity="start"
+                android:singleLine="true"
+                android:textAlignment="viewStart"
+                android:textColor="@color/servers_text2"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/serverPinButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginLeft="4dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_server_icon_btn"
+            android:clickable="true"
+            android:focusable="true"
+            android:scaleType="center" />
     </LinearLayout>
 
-    <ImageView
-        android:id="@+id/serverPinButton"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:clickable="true"
-        android:focusable="true"
-        android:scaleType="center" />
-</LinearLayout>
+    <View
+        android:id="@+id/serverDivider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_gravity="top"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:background="@color/servers_line"
+        android:importantForAccessibility="no" />
+</FrameLayout>

@@ -3,21 +3,25 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
+    android:layout_marginStart="8dp"
+    android:layout_marginEnd="8dp"
+    android:background="@drawable/bg_server_option"
     android:clickable="true"
     android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="64dp"
     android:orientation="horizontal"
-    android:paddingStart="20dp"
-    android:paddingTop="11dp"
-    android:paddingEnd="20dp"
-    android:paddingBottom="11dp">
+    android:paddingStart="16dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="10dp">
 
     <ImageView
         android:id="@+id/sheetOptionIcon"
         android:layout_width="24dp"
         android:layout_height="24dp"
-        android:layout_marginTop="1dp"
-        android:layout_marginEnd="18dp"
+        android:layout_marginRight="16dp"
+        android:layout_marginEnd="16dp"
         android:importantForAccessibility="no"
         app:tint="@color/servers_text2" />
 
@@ -34,15 +38,16 @@
             android:gravity="start"
             android:textAlignment="viewStart"
             android:textColor="@color/servers_text"
-            android:textSize="14sp" />
+            android:textSize="16sp" />
 
         <TextView
             android:id="@+id/sheetOptionSub"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
             android:gravity="start"
             android:textAlignment="viewStart"
             android:textColor="@color/servers_text2"
-            android:textSize="12.5sp" />
+            android:textSize="14sp" />
     </LinearLayout>
 </LinearLayout>

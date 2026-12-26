@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Psiphon" parent="Theme.AppCompat">
+    <!-- The H theme items live in the Base themes (values/styles.xml). -->
+    <style name="Theme.Psiphon" parent="Base.Theme.Psiphon">
         <!-- workaround for opting out of edge-to-edge enforcement, v35+ specific -->
         <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
     </style>
-    <style name="Theme.Psiphon.NoActionBar" parent="Theme.AppCompat.NoActionBar">
+    <style name="Theme.Psiphon.NoActionBar" parent="Base.Theme.Psiphon.NoActionBar">
         <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
     </style>
 </resources>

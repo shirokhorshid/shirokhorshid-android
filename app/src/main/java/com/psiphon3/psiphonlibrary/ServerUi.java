@@ -117,8 +117,13 @@ public final class ServerUi {
         return sb;
     }
 
+    /**
+     * The region's flag. flag_any means "Best performance" elsewhere, so a
+     * server in a region without a flag gets a neutral placeholder instead.
+     */
     public static int flag(String region) {
-        return RegionListPreference.getFlagResourceId(region);
+        int id = RegionListPreference.getFlagResourceId(region);
+        return id == R.drawable.flag_any ? R.drawable.flag_unknown : id;
     }
 
     /** "just now", "5 min ago", "2 hours ago", "Yesterday", "Mon", "2 weeks ago". */

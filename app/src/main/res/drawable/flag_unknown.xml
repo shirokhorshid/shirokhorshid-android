@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Neutral placeholder for a server whose country has no flag. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="21dp"
+    android:height="15dp"
+    android:viewportWidth="126"
+    android:viewportHeight="90">
+    <path
+        android:fillColor="#FF25282C"
+        android:pathData="M0 0L0 90L126 90L126 0L0 0z" />
+</vector>

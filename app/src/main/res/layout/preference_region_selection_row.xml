@@ -19,31 +19,38 @@
  *
  -->
 
+<!-- Region picker row: radio, flag, name. A 56dp bounded-ripple row, 24dp side
+     padding to line up with the dialog title. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/regionSelectionRow"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:padding="8dp">
+    android:background="?attr/selectableItemBackground"
+    android:minHeight="56dp"
+    android:paddingStart="16dp"
+    android:paddingLeft="16dp"
+    android:paddingEnd="24dp"
+    android:paddingRight="24dp">
 
     <RadioButton
         android:clickable="false"
+        android:focusable="false"
         android:id="@+id/regionRowRadioButton"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
-        android:layout_marginLeft="8dp"
-        android:layout_marginStart="8dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
     <ImageView
-        android:layout_marginLeft="20dp"
-        android:layout_marginStart="20dp"
+        android:layout_marginLeft="12dp"
+        android:layout_marginStart="12dp"
         android:id="@+id/regionRowImage"
         android:layout_width="31.5dp"
         android:layout_height="22.5dp"
+        android:importantForAccessibility="no"
         android:scaleType="fitCenter"
         app:srcCompat="@drawable/flag_ca"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -51,13 +58,16 @@
         app:layout_constraintTop_toTopOf="parent" />
 
     <TextView
-        android:layout_marginLeft="8dp"
-        android:layout_marginStart="8dp"
+        android:layout_marginLeft="16dp"
+        android:layout_marginStart="16dp"
         android:id="@+id/regionRowText"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:gravity="start|center_vertical"
-        android:text="Canada"
+        android:textAlignment="viewStart"
+        android:textColor="@color/home_text"
+        android:textSize="16sp"
+        tools:text="Canada"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintTop_toTopOf="parent"

@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Section label above a card: aligned with the row text (12dp card inset + 16dp). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:baselineAligned="true"
     android:orientation="horizontal"
-    android:paddingStart="16dp"
-    android:paddingTop="20dp"
-    android:paddingEnd="16dp"
-    android:paddingBottom="6dp">
+    android:paddingStart="28dp"
+    android:paddingTop="24dp"
+    android:paddingEnd="28dp"
+    android:paddingBottom="8dp">
 
     <TextView
         android:id="@+id/serverSectionTitle"
@@ -16,15 +17,14 @@
         android:layout_weight="1"
         android:gravity="start"
         android:textAlignment="viewStart"
-        android:textAllCaps="true"
-        android:textColor="@color/servers_accent"
-        android:textSize="13sp"
-        android:textStyle="bold" />
+        android:textColor="@color/servers_text2"
+        android:textSize="14sp" />
 
     <TextView
         android:id="@+id/serverSectionHint"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginLeft="8dp"
         android:layout_marginStart="8dp"
         android:textColor="@color/servers_text3"
         android:textSize="12sp" />

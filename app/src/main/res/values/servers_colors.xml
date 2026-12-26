@@ -1,21 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Servers screen and home "This server" card (dark theme only) -->
-    <color name="servers_surface">#3A3A3A</color>
-    <color name="servers_surface2">#4A4A4A</color>
-    <color name="servers_text">#ECECEC</color>
-    <color name="servers_text2">#A6A6A6</color>
-    <color name="servers_text3">#8C8C8C</color>
-    <color name="servers_accent">#80CBC4</color>
-    <color name="servers_accent_dim">#24413E</color>
-    <color name="servers_on_accent">#0D2422</color>
+    <!-- Servers screen, on the H tokens from home_colors.xml (dark theme only) -->
+    <color name="servers_bg">@color/home_bg</color>
+    <color name="servers_surface">@color/home_s1</color>
+    <color name="servers_surface2">@color/home_s2</color>
+    <color name="servers_line">@color/home_line</color>
+    <color name="servers_text">@color/home_text</color>
+    <color name="servers_text2">@color/home_text2</color>
+    <color name="servers_text3">@color/home_text3</color>
+    <color name="servers_accent">@color/home_gold</color>
+    <color name="servers_accent_dim">@color/home_gold_bg</color>
+    <color name="servers_on_accent">@color/home_on_gold</color>
+    <color name="servers_ripple">@color/home_ripple</color>
     <color name="servers_danger">#EF8A80</color>
-    <color name="servers_warn">#E6C07B</color>
-    <color name="servers_warn_stroke">#6B5A36</color>
-    <color name="servers_muted_stroke">#5A5A5A</color>
-    <color name="servers_hint_bg">#2A2516</color>
-    <color name="servers_hint_text">#E9D7AD</color>
-    <color name="servers_sheet_bg">#424242</color>
-    <color name="servers_selected">#2E4A47</color>
-    <color name="servers_grab">#6A6A6A</color>
+    <color name="servers_warn">@color/home_warn</color>
+    <!-- warn at 14%: the Unavailable chip and the hint banners -->
+    <color name="servers_warn_bg">#24E6C07B</color>
+    <!-- gold at 9%: the current choice in the server sheet -->
+    <color name="servers_selected">#17E3B23C</color>
+    <!-- sheet drag handle -->
+    <color name="servers_grab">#4A4D52</color>
 </resources>

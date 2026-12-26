@@ -10,6 +10,8 @@ import android.util.TypedValue;
 import androidx.appcompat.widget.AppCompatSeekBar;
 import androidx.core.content.ContextCompat;
 
+import com.psiphon3.R;
+
 /**
  * A seekbar that draws small dots at evenly spaced stops along the track.
  * The stops are symmetric (0, 1/n, ..., 1), so they need no RTL mirroring.
@@ -31,16 +33,7 @@ public class StopTicksSeekBar extends AppCompatSeekBar {
         super(context, attrs, defStyleAttr);
         tickRadius = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 2f,
                 context.getResources().getDisplayMetrics());
-        TypedValue tv = new TypedValue();
-        int color = 0x99FFFFFF;
-        if (context.getTheme().resolveAttribute(android.R.attr.textColorSecondary, tv, true)) {
-            if (tv.resourceId != 0) {
-                color = ContextCompat.getColor(context, tv.resourceId);
-            } else {
-                color = tv.data;
-            }
-        }
-        tickPaint.setColor(color);
+        tickPaint.setColor(ContextCompat.getColor(context, R.color.home_text2));
     }
 
     /** Number of stops including both ends; 0 or 1 draws nothing. */

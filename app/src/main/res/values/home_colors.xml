@@ -15,6 +15,7 @@
     <color name="home_on_gold">#2A1F05</color>
     <color name="home_warn">#E6C07B</color>
     <color name="home_nav_bg">#16181A</color>
+    <color name="home_nav_ripple">#1FECEBE7</color>
     <!-- white at 10%, the neutral button's hairline -->
     <color name="home_hairline">#1AFFFFFF</color>
     <color name="home_ripple">#1FFFFFFF</color>

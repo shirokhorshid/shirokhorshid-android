@@ -6,145 +6,223 @@
 -->
 
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-
     android:id="@+id/viewHeader"
-    android:layout_width="fill_parent"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical" 
-    android:scrollbarAlwaysDrawVerticalTrack="false" 
-    android:weightSum="1.0">
+    android:orientation="vertical">
 
-    <TextView
-        android:padding="4dp"
-        android:id="@+id/elapsedConnectionTime"
-        android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        android:textAppearance="?android:attr/textAppearanceMedium" />
-
-    <View 
-        android:background="#ffffff"
-        android:layout_width="fill_parent"
-        android:layout_height="1dip"/>
-
-    <RelativeLayout
-        android:id="@+id/sentHeaderRow"
-        android:layout_width="fill_parent"
-        android:layout_height="wrap_content">
-        
-        <TextView
-            android:padding="4dp"
-            android:id="@+id/labelSent"
-            android:layout_width="wrap_content"
-            android:layout_height="fill_parent"
-            android:text="@string/label_sent"
-            android:textAppearance="?android:attr/textAppearanceSmall" />
-
-        <TextView
-            android:padding="4dp"
-            android:id="@+id/totalSent"
-            android:layout_width="wrap_content"
-            android:layout_height="fill_parent"
-            android:layout_alignParentRight="true"
-            android:textAppearance="?android:attr/textAppearanceSmall"
-            android:layout_alignParentEnd="true" />
-
-    </RelativeLayout>
-
+    <!-- Session -->
     <LinearLayout
-        android:id="@+id/slowSentGraphsRow"
-        android:layout_width="fill_parent"
+        android:id="@+id/sessionCard"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginLeft="12dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginRight="12dp"
+        android:background="@drawable/bg_home_card"
+        android:gravity="center_vertical"
+        android:minHeight="56dp"
         android:orientation="horizontal"
-        android:weightSum="1.0"
-        android:baselineAligned="false">
+        android:paddingStart="16dp"
+        android:paddingLeft="16dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="16dp"
+        android:paddingRight="16dp"
+        android:paddingBottom="16dp">
+
+        <TextView
+            android:id="@+id/elapsedConnectionTime"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="start"
+            android:textAlignment="viewStart"
+            android:textColor="@color/home_text"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <!-- sent: total, then the 24-hour chart (5-minute buckets) and the
+         recent chart (1-second buckets). -->
+    <LinearLayout
+        android:id="@+id/sentCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginLeft="12dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginRight="12dp"
+        android:background="@drawable/bg_home_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:id="@+id/sentHeaderRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:gravity="center_vertical"
+            android:minHeight="24dp"
+            android:orientation="horizontal">
+
+            <!-- Colour key for this card's chart line -->
+            <View
+                android:layout_width="12dp"
+                android:layout_height="3dp"
+                android:layout_marginEnd="8dp"
+                android:layout_marginRight="8dp"
+                android:background="@color/stats_sent_line" />
+
+            <TextView
+                android:id="@+id/labelSent"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/label_sent"
+                android:gravity="start"
+                android:textAlignment="viewStart"
+                android:textColor="@color/home_text2"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/totalSent"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginLeft="12dp"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="@color/home_text"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="start"
+            android:text="@string/stats_caption_24h"
+            android:textAlignment="viewStart"
+            android:textColor="@color/home_text3"
+            android:textSize="12sp" />
 
         <LinearLayout
             android:id="@+id/slowSentGraph"
-            android:layout_width="0dip"
-            android:layout_height="70dip"
-            android:layout_weight="1.0"
+            android:layout_width="match_parent"
+            android:layout_height="112dp"
+            android:layout_marginTop="4dp"
+            android:layoutDirection="ltr"
             android:orientation="horizontal" />
 
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/fastSentGraphsRow"
-        android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:weightSum="1.0"
-        android:baselineAligned="false">
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="start"
+            android:text="@string/stats_caption_5min"
+            android:textAlignment="viewStart"
+            android:textColor="@color/home_text3"
+            android:textSize="12sp" />
 
         <LinearLayout
             android:id="@+id/fastSentGraph"
-            android:layout_width="0dip"
-            android:layout_height="35dip"
-            android:layout_weight="1.0"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="4dp"
+            android:layoutDirection="ltr"
             android:orientation="horizontal" />
-
     </LinearLayout>
 
-    <View 
-        android:background="#ffffff"
-        android:layout_width="fill_parent"
-        android:layout_height="1dip"/>
-
-    <RelativeLayout
-        android:id="@+id/receivedHeaderRow"
-        android:layout_width="fill_parent"
-        android:layout_height="wrap_content" >
-
-        <TextView
-            android:padding="4dp"
-            android:id="@+id/labelReceived"
-            android:layout_width="wrap_content"
-            android:layout_height="fill_parent"
-            android:text="@string/label_received"
-            android:textAppearance="?android:attr/textAppearanceSmall" />
-
-        <TextView
-            android:padding="4dp"
-            android:id="@+id/totalReceived"
-            android:layout_width="wrap_content"
-            android:layout_height="fill_parent"
-            android:layout_alignParentRight="true"
-            android:textAppearance="?android:attr/textAppearanceSmall"
-            android:layout_alignParentEnd="true" />
-        
-    </RelativeLayout>
-
+    <!-- received: total, then the 24-hour chart (5-minute buckets) and the
+         recent chart (1-second buckets). -->
     <LinearLayout
-        android:id="@+id/slowReceivedGraphsRow"
-        android:layout_width="fill_parent"
+        android:id="@+id/receivedCard"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:weightSum="1.0"
-        android:baselineAligned="false">
+        android:layout_marginStart="12dp"
+        android:layout_marginLeft="12dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginRight="12dp"
+        android:background="@drawable/bg_home_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:id="@+id/receivedHeaderRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:gravity="center_vertical"
+            android:minHeight="24dp"
+            android:orientation="horizontal">
+
+            <!-- Colour key for this card's chart line -->
+            <View
+                android:layout_width="12dp"
+                android:layout_height="3dp"
+                android:layout_marginEnd="8dp"
+                android:layout_marginRight="8dp"
+                android:background="@color/stats_received_line" />
+
+            <TextView
+                android:id="@+id/labelReceived"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/label_received"
+                android:gravity="start"
+                android:textAlignment="viewStart"
+                android:textColor="@color/home_text2"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/totalReceived"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginLeft="12dp"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="@color/home_text"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="start"
+            android:text="@string/stats_caption_24h"
+            android:textAlignment="viewStart"
+            android:textColor="@color/home_text3"
+            android:textSize="12sp" />
 
         <LinearLayout
             android:id="@+id/slowReceivedGraph"
-            android:layout_width="0dip"
-            android:layout_height="70dip"
-            android:layout_weight="1.0"
+            android:layout_width="match_parent"
+            android:layout_height="112dp"
+            android:layout_marginTop="4dp"
+            android:layoutDirection="ltr"
             android:orientation="horizontal" />
 
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/fastReceivedGraphsRow"
-        android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:weightSum="1.0"
-        android:baselineAligned="false">
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="start"
+            android:text="@string/stats_caption_5min"
+            android:textAlignment="viewStart"
+            android:textColor="@color/home_text3"
+            android:textSize="12sp" />
 
         <LinearLayout
             android:id="@+id/fastReceivedGraph"
-            android:layout_width="0dip"
-            android:layout_height="35dip"
-            android:layout_weight="1.0"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="4dp"
+            android:layoutDirection="ltr"
             android:orientation="horizontal" />
-
     </LinearLayout>
-    
+
 </LinearLayout>

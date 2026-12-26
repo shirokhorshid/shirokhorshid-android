@@ -322,4 +322,6 @@
     <string name="home_duration_min">%d min</string>
     <string name="home_duration_h_min">%1$d h %2$d min</string>
     <string name="home_stats_description">Connected for %1$s, sent %2$s, received %3$s</string>
+    <string name="stats_caption_24h">Last 24 hours, per 5 minutes</string>
+    <string name="stats_caption_5min">Last 5 minutes, per second</string>
 </resources>

@@ -257,4 +257,6 @@
   <string name="home_duration_min">%d دقیقه</string>
   <string name="home_duration_h_min">%1$d ساعت و %2$d دقیقه</string>
   <string name="home_stats_description">%1$s متصل، %2$s ارسال، %3$s دریافت</string>
+  <string name="stats_caption_24h">۲۴ ساعت گذشته، هر ۵ دقیقه</string>
+  <string name="stats_caption_5min">۵ دقیقه گذشته، هر ثانیه</string>
 </resources>

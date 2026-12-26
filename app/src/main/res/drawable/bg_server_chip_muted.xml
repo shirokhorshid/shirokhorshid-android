@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- "Not in your protocols": raised neutral chip, like Home's region chip. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <stroke android:width="1dp" android:color="@color/servers_muted_stroke" />
-    <corners android:radius="10dp" />
+    <solid android:color="@color/servers_surface2" />
+    <corners android:radius="8dp" />
 </shape>

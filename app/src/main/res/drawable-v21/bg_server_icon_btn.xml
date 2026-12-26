@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/servers_ripple">
+    <item android:id="@android:id/mask" android:drawable="@drawable/bg_server_icon_btn_shape" />
+</ripple>

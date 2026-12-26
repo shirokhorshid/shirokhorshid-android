@@ -45,7 +45,8 @@
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:background="@android:color/transparent"
-            app:contentInsetStart="20dp">
+            app:contentInsetStart="20dp"
+            app:popupTheme="@style/ThemeOverlay.Psiphon.Popup">
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -116,7 +117,6 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_horizontal"
@@ -157,7 +157,6 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_horizontal"
@@ -198,7 +197,6 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_horizontal"
@@ -239,7 +237,6 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_horizontal"

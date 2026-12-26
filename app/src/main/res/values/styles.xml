@@ -1,15 +1,214 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="Theme.Psiphon" parent="Theme.AppCompat">
-        <!-- workaround for opting out of edge-to-edge enforcement, see v35+ specific styles -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!--
+      App themes. Every H item lives in the Base themes so the v35 overrides
+      (edge-to-edge opt-out) stay thin children and can't drop the colours.
+    -->
+    <style name="Base.Theme.Psiphon" parent="Theme.AppCompat">
+        <item name="android:windowBackground">@color/home_bg</item>
+        <item name="android:colorBackground">@color/home_bg</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:navigationBarColor" tools:targetApi="lollipop">@color/home_bg</item>
+        <item name="colorPrimary">@color/home_bg</item>
+        <item name="colorPrimaryDark">@color/home_bg</item>
+        <item name="colorAccent">@color/home_gold</item>
+        <item name="colorControlActivated">@color/home_gold</item>
+        <item name="colorControlNormal">@color/home_text3</item>
+        <item name="colorControlHighlight">@color/home_ripple</item>
+        <item name="colorSwitchThumbNormal">@color/home_text3</item>
+        <item name="android:textColorPrimary">@color/home_text</item>
+        <item name="android:textColorSecondary">@color/home_text2</item>
+        <item name="android:textColorTertiary">@color/home_text3</item>
+        <item name="android:textColorHint">@color/home_text3</item>
+        <item name="android:editTextColor">@color/home_text</item>
+        <item name="editTextColor">@color/home_text</item>
+        <item name="actionBarStyle">@style/SettingsActionBar</item>
+        <item name="actionBarTheme">@style/ThemeOverlay.Psiphon.ActionBar</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Psiphon.Dialog</item>
+        <item name="android:alertDialogTheme">@style/ThemeOverlay.Psiphon.Dialog</item>
+        <item name="preferenceTheme">@style/SettingsPreferenceThemeOverlay</item>
+        <item name="popupMenuStyle">@style/SettingsPopupMenu</item>
+        <item name="android:popupMenuStyle">@style/SettingsPopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/SettingsOverflowMenu</item>
+        <item name="actionBarPopupTheme">@style/ThemeOverlay.Psiphon.Popup</item>
     </style>
-    <style name="Theme.Psiphon.NoActionBar" parent="Theme.AppCompat.NoActionBar">
-    </style>
-    <style name="Theme.DialogAlert" parent="Theme.AppCompat.Dialog.Alert">
-        <item name="android:windowIsFloating">true</item>
+    <style name="Base.Theme.Psiphon.NoActionBar" parent="Base.Theme.Psiphon">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
     </style>
+    <style name="Theme.Psiphon" parent="Base.Theme.Psiphon">
+        <!-- workaround for opting out of edge-to-edge enforcement, see v35+ specific styles -->
+    </style>
+    <style name="Theme.Psiphon.NoActionBar" parent="Base.Theme.Psiphon.NoActionBar">
+    </style>
+
+    <!-- Activities shown as a dialog (permission rationale, NFC reader). -->
+    <style name="Base.Theme.DialogAlert" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:windowIsFloating">true</item>
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowBackground">@drawable/bg_settings_dialog</item>
+        <item name="android:colorBackground">@color/home_s1</item>
+        <item name="colorPrimary">@color/home_bg</item>
+        <item name="colorPrimaryDark">@color/home_bg</item>
+        <item name="colorAccent">@color/home_gold</item>
+        <item name="colorControlActivated">@color/home_gold</item>
+        <item name="colorControlNormal">@color/home_text3</item>
+        <item name="colorControlHighlight">@color/home_ripple</item>
+        <item name="android:textColorPrimary">@color/home_text</item>
+        <item name="android:textColorSecondary">@color/home_text2</item>
+        <item name="android:textColorHint">@color/home_text3</item>
+        <item name="buttonBarButtonStyle">@style/SettingsDialogButton</item>
+        <item name="buttonBarPositiveButtonStyle">@style/SettingsDialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/SettingsDialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/SettingsDialogButton</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Psiphon.Dialog</item>
+    </style>
+    <style name="Theme.DialogAlert" parent="Base.Theme.DialogAlert">
+    </style>
+
+    <!-- Overflow and popup menus: raised surface, rounded, text colours. -->
+    <style name="SettingsPopupMenu" parent="Widget.AppCompat.PopupMenu">
+        <item name="android:popupBackground">@drawable/bg_settings_popup</item>
+    </style>
+    <style name="SettingsOverflowMenu" parent="Widget.AppCompat.PopupMenu.Overflow">
+        <item name="android:popupBackground">@drawable/bg_settings_popup</item>
+    </style>
+    <style name="ThemeOverlay.Psiphon.Popup" parent="ThemeOverlay.AppCompat.Dark">
+        <item name="android:colorBackground">@color/home_s2</item>
+        <item name="android:textColorPrimary">@color/home_text</item>
+        <item name="android:textColorSecondary">@color/home_text2</item>
+        <item name="colorControlHighlight">@color/home_ripple</item>
+        <item name="popupMenuStyle">@style/SettingsPopupMenu</item>
+        <item name="android:popupMenuStyle">@style/SettingsPopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/SettingsOverflowMenu</item>
+    </style>
+
+    <!-- Toolbar / action bar: page colour, flat, 20sp title, icons in text colour. -->
+    <style name="SettingsActionBar" parent="Widget.AppCompat.ActionBar.Solid">
+        <item name="background">@color/home_bg</item>
+        <item name="backgroundStacked">@color/home_bg</item>
+        <item name="backgroundSplit">@color/home_bg</item>
+        <item name="elevation">0dp</item>
+        <item name="titleTextStyle">@style/SettingsActionBarTitle</item>
+    </style>
+    <style name="SettingsActionBarTitle" parent="TextAppearance.AppCompat.Widget.ActionBar.Title">
+        <item name="android:textColor">@color/home_text</item>
+        <item name="android:textSize">20sp</item>
+    </style>
+    <style name="ThemeOverlay.Psiphon.ActionBar" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
+        <item name="colorControlNormal">@color/home_text</item>
+        <item name="android:textColorPrimary">@color/home_text</item>
+        <item name="android:textColorSecondary">@color/home_text2</item>
+    </style>
+
+    <!--
+      AlertDialogs (androidx and framework): home_s1 card with 24dp corners,
+      20sp title, body in home_text2, gold text buttons.
+      The stock message view takes textColorPrimary, so it is greyed here and
+      list rows, inputs and the title are pinned back to home_text.
+    -->
+    <style name="ThemeOverlay.Psiphon.Dialog" parent="ThemeOverlay.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bg_settings_dialog</item>
+        <item name="android:colorBackground">@color/home_s1</item>
+        <item name="colorAccent">@color/home_gold</item>
+        <item name="colorControlActivated">@color/home_gold</item>
+        <item name="colorControlNormal">@color/home_text3</item>
+        <item name="colorControlHighlight">@color/home_ripple</item>
+        <item name="colorSwitchThumbNormal">@color/home_text3</item>
+        <item name="android:textColorPrimary">@color/home_text2</item>
+        <item name="android:textColorSecondary">@color/home_text2</item>
+        <item name="android:textColorHint">@color/home_text3</item>
+        <item name="android:editTextColor">@color/home_text</item>
+        <item name="editTextColor">@color/home_text</item>
+        <item name="textColorAlertDialogListItem">@color/home_text</item>
+        <item name="android:windowTitleStyle">@style/SettingsDialogTitle</item>
+        <item name="buttonBarButtonStyle">@style/SettingsDialogButton</item>
+        <item name="buttonBarPositiveButtonStyle">@style/SettingsDialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/SettingsDialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/SettingsDialogButton</item>
+    </style>
+    <style name="SettingsDialogTitle" parent="RtlOverlay.DialogWindowTitle.AppCompat">
+        <item name="android:textAppearance">@style/SettingsDialogTitleText</item>
+    </style>
+    <style name="SettingsDialogTitleText" parent="TextAppearance.AppCompat.Title">
+        <item name="android:textColor">@color/home_text</item>
+        <item name="android:textSize">20sp</item>
+    </style>
+    <style name="SettingsDialogButton" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="fontFamily">sans-serif-medium</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/home_gold</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <!-- Search field inside dialogs (app list). -->
+    <style name="ThemeOverlay.Psiphon.SearchField" parent="">
+        <item name="android:textColorPrimary">@color/home_text</item>
+        <item name="android:textColorHint">@color/home_text3</item>
+        <item name="android:editTextColor">@color/home_text</item>
+        <item name="editTextColor">@color/home_text</item>
+        <item name="colorControlNormal">@color/home_text2</item>
+        <item name="colorControlActivated">@color/home_gold</item>
+    </style>
+
+    <!--
+      androidx.preference: every row type uses the H row layout; category titles
+      are quiet grey labels. Cards and dividers are drawn by
+      PsiphonPreferenceFragmentCompat.SettingsCardDecoration.
+    -->
+    <style name="SettingsPreferenceThemeOverlay" parent="PreferenceThemeOverlay">
+        <item name="preferenceStyle">@style/SettingsPreference</item>
+        <item name="preferenceScreenStyle">@style/SettingsPreference.Screen</item>
+        <item name="checkBoxPreferenceStyle">@style/SettingsPreference.CheckBox</item>
+        <item name="switchPreferenceStyle">@style/SettingsPreference.Switch</item>
+        <item name="switchPreferenceCompatStyle">@style/SettingsPreference.SwitchCompat</item>
+        <item name="dialogPreferenceStyle">@style/SettingsPreference.Dialog</item>
+        <item name="editTextPreferenceStyle">@style/SettingsPreference.EditText</item>
+        <item name="preferenceCategoryStyle">@style/SettingsPreference.Category</item>
+        <item name="preferenceFragmentCompatStyle">@style/SettingsPreferenceFragment</item>
+    </style>
+    <style name="SettingsPreference" parent="Preference.Material">
+        <item name="android:layout">@layout/settings_preference_row</item>
+    </style>
+    <style name="SettingsPreference.Screen" parent="Preference.PreferenceScreen.Material">
+        <item name="android:layout">@layout/settings_preference_row</item>
+    </style>
+    <style name="SettingsPreference.CheckBox" parent="Preference.CheckBoxPreference.Material">
+        <item name="android:layout">@layout/settings_preference_row</item>
+    </style>
+    <style name="SettingsPreference.Switch" parent="Preference.SwitchPreference.Material">
+        <item name="android:layout">@layout/settings_preference_row</item>
+    </style>
+    <style name="SettingsPreference.SwitchCompat" parent="Preference.SwitchPreferenceCompat.Material">
+        <item name="android:layout">@layout/settings_preference_row</item>
+    </style>
+    <style name="SettingsPreference.Dialog" parent="Preference.DialogPreference.Material">
+        <item name="android:layout">@layout/settings_preference_row</item>
+    </style>
+    <style name="SettingsPreference.EditText" parent="Preference.DialogPreference.EditTextPreference.Material">
+        <item name="android:layout">@layout/settings_preference_row</item>
+    </style>
+    <style name="SettingsPreference.Category" parent="Preference.Category.Material">
+        <item name="android:layout">@layout/settings_preference_category</item>
+        <item name="allowDividerAbove">false</item>
+        <item name="allowDividerBelow">false</item>
+        <item name="iconSpaceReserved">false</item>
+    </style>
+    <style name="SettingsPreferenceFragment" parent="PreferenceFragment.Material">
+        <!-- No stock dividers: the card decoration draws inset ones. -->
+        <item name="android:divider">@null</item>
+        <item name="allowDividerAfterLastItem">false</item>
+    </style>
+    <style name="SettingsRowTitle">
+        <item name="android:textColor">@color/settings_row_title</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="SettingsRowSummary">
+        <item name="android:textColor">@color/settings_row_summary</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
     <!-- Home: numbers in the connected stats line -->
     <style name="HomeStatValue">
         <item name="android:layout_width">wrap_content</item>
