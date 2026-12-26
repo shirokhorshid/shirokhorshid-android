@@ -38,11 +38,9 @@ import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.SpannableString;
-import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
-import android.text.style.TypefaceSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -124,12 +122,15 @@ public class HomeTabFragment extends Fragment {
     private View serverBolt;
     private ImageView serverFlag;
     private TextView serverName;
+    private TextView serverCode;
+    private View protocolRow;
+    private TextView protocolValue;
     // The server row doubles as the region picker while not connected.
     private View serverRow;
     private TextView regionChange;
     @Nullable
     private BottomSheetDialog regionSheet;
-    private TextView serverMeta;
+    private TextView avoidedMessage;
     private ImageButton serverPin;
     private ImageButton serverAvoid;
     private View avoidedRow;
@@ -196,9 +197,12 @@ public class HomeTabFragment extends Fragment {
         serverBolt = view.findViewById(R.id.homeServerBolt);
         serverFlag = view.findViewById(R.id.homeServerFlag);
         serverName = view.findViewById(R.id.homeServerName);
+        serverCode = view.findViewById(R.id.homeServerCode);
+        protocolRow = view.findViewById(R.id.homeProtocolRow);
+        protocolValue = view.findViewById(R.id.homeProtocolValue);
         serverRow = view.findViewById(R.id.homeServerRow);
         regionChange = view.findViewById(R.id.homeRegionChange);
-        serverMeta = view.findViewById(R.id.homeServerMeta);
+        avoidedMessage = view.findViewById(R.id.homeAvoidedMessage);
         serverPin = view.findViewById(R.id.homeServerPin);
         serverAvoid = view.findViewById(R.id.homeServerAvoid);
         exitIpRow = view.findViewById(R.id.homeExitIpRow);
@@ -337,7 +341,7 @@ public class HomeTabFragment extends Fragment {
         Map<String, ServerHistoryStore.Entry> all = serverStore.loadAll();
         renderStateBlock(all);
         renderEmblem();
-        renderCard(all);
+        renderCard();
     }
 
     private void renderStateBlock(Map<String, ServerHistoryStore.Entry> all) {
@@ -508,13 +512,6 @@ public class HomeTabFragment extends Fragment {
         if (serverCard == null || getContext() == null) {
             return;
         }
-        renderCard(serverStore.loadAll());
-    }
-
-    private void renderCard(Map<String, ServerHistoryStore.Entry> all) {
-        if (serverCard == null || getContext() == null) {
-            return;
-        }
         Context context = requireContext();
 
         switch (uiState) {
@@ -535,11 +532,15 @@ public class HomeTabFragment extends Fragment {
         if (current == null) {
             if (tunnelConnected) viewModel.exitIp.reset();
             avoidUndoSnapshot = null;
-            bindTarget(context, all);
+            bindTarget(context);
         } else {
             avoided = bindCurrentServer(context, current);
         }
-        exitIpRow.setVisibility(current != null && !avoided ? View.VISIBLE : View.GONE);
+        boolean showDetails = current != null && !avoided;
+        avoidedMessage.setVisibility(avoided ? View.VISIBLE : View.GONE);
+        serverCode.setVisibility(showDetails && serverCode.length() > 0 ? View.VISIBLE : View.GONE);
+        protocolRow.setVisibility(showDetails && protocolValue.length() > 0 ? View.VISIBLE : View.GONE);
+        exitIpRow.setVisibility(showDetails ? View.VISIBLE : View.GONE);
         avoidedRow.setVisibility(current != null && avoided ? View.VISIBLE : View.GONE);
         boolean sharing = lanProxyAvailable() && getLanIpAddress(context) != null;
         sharingRow.setVisibility(sharing ? View.VISIBLE : View.GONE);
@@ -559,7 +560,7 @@ public class HomeTabFragment extends Fragment {
     }
 
     /** Not connected (or the server isn't known yet): what Connect will aim for. */
-    private void bindTarget(Context context, Map<String, ServerHistoryStore.Entry> all) {
+    private void bindTarget(Context context) {
         serverPin.setVisibility(View.GONE);
         serverAvoid.setVisibility(View.GONE);
         serverName.setAlpha(1f);
@@ -568,19 +569,12 @@ public class HomeTabFragment extends Fragment {
         if (!TextUtils.isEmpty(egress) && !PsiphonConstants.REGION_CODE_ANY.equals(egress)) {
             showRegionChip(egress);
             serverName.setText(RegionListPreference.getRegionName(context, egress));
-            serverMeta.setText(R.string.home_egress_detail);
             return;
         }
         serverChip.setBackgroundResource(R.drawable.bg_home_chip_gold);
         serverBolt.setVisibility(View.VISIBLE);
         serverFlag.setVisibility(View.GONE);
         serverName.setText(R.string.home_best_performance);
-        int pinned = ServerHistoryStore.pinned(all).size();
-        if (pinned > 0) {
-            serverMeta.setText(getString(R.string.home_best_performance_pinned, pinned));
-        } else {
-            serverMeta.setText(R.string.home_best_performance_detail);
-        }
     }
 
     private void showRegionChip(String region) {
@@ -602,6 +596,8 @@ public class HomeTabFragment extends Fragment {
         }
 
         showRegionChip(region);
+        // If there is no country, the code already serves as the title.
+        serverCode.setText(TextUtils.isEmpty(region) ? null : ServerUi.code(current.code));
         if (TextUtils.isEmpty(region)) {
             serverName.setText(ServerUi.code(current.code));
         } else {
@@ -613,7 +609,7 @@ public class HomeTabFragment extends Fragment {
             // the avoid is newer than the running config, it hasn't been applied yet; only an
             // avoid the tunnel already knew about means nothing else answered.
             boolean avoidedNow = entry.stateChangedAt > serverStore.getConfigAt();
-            serverMeta.setText(avoidedNow ? R.string.home_server_avoided_meta
+            avoidedMessage.setText(avoidedNow ? R.string.home_server_avoided_meta
                     : R.string.home_server_avoided_fallback);
             serverName.setAlpha(0.6f);
             serverPin.setVisibility(View.GONE);
@@ -638,7 +634,7 @@ public class HomeTabFragment extends Fragment {
         viewModel.exitIp.connected(current.code, current.connectedAt, connection.httpPort(),
                 connection.isLanSharingEnabled());
         bindExitIp();
-        serverMeta.setText(codeAndProtocol(context, current.code, protocol));
+        protocolValue.setText(ServerUi.ltr(protocol));
         serverName.setAlpha(1f);
         boolean pinned = state == ServerHistoryStore.State.PINNED;
         serverPin.setVisibility(View.VISIBLE);
@@ -660,20 +656,6 @@ public class HomeTabFragment extends Fragment {
             renderCard();
         });
         return false;
-    }
-
-    /** "EN0H-M9 · INPROXY-WEBRTC-OSSH": the code in mono and primary text, both left-to-right. */
-    private static CharSequence codeAndProtocol(Context context, String code, String protocol) {
-        SpannableStringBuilder sb = new SpannableStringBuilder();
-        sb.append(ServerUi.code(code));
-        sb.setSpan(new TypefaceSpan("monospace"), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        sb.setSpan(new ForegroundColorSpan(ContextCompat.getColor(context, R.color.home_text)),
-                0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        if (!TextUtils.isEmpty(protocol)) {
-            sb.append(" · ");
-            sb.append(ServerUi.ltr(protocol));
-        }
-        return sb;
     }
 
     private void bindButton(Context context) {
@@ -758,7 +740,10 @@ public class HomeTabFragment extends Fragment {
         View sheet = LayoutInflater.from(context).inflate(R.layout.home_region_sheet, null);
         RecyclerView list = sheet.findViewById(R.id.homeRegionList);
         list.setLayoutManager(new LinearLayoutManager(context));
-        list.setAdapter(new RegionAdapter(codes, selected, this::onRegionPicked));
+        int pinned = ServerHistoryStore.pinned(serverStore.loadAll()).size();
+        String summary = pinned > 0 ? getString(R.string.home_best_performance_pinned, pinned)
+                : getString(R.string.home_best_performance_detail);
+        list.setAdapter(new RegionAdapter(codes, selected, summary, this::onRegionPicked));
         // Cap the list so the sheet never covers the whole screen; it scrolls inside.
         float density = getResources().getDisplayMetrics().density;
         int maxListHeight = (int) (getResources().getDisplayMetrics().heightPixels * 0.7f);
@@ -835,11 +820,13 @@ public class HomeTabFragment extends Fragment {
     private static class RegionAdapter extends RecyclerView.Adapter<RegionAdapter.Holder> {
         private final List<String> codes;
         private final String selected;
+        private final String bestPerformanceSummary;
         private final OnRegionPicked listener;
 
-        RegionAdapter(List<String> codes, String selected, OnRegionPicked listener) {
+        RegionAdapter(List<String> codes, String selected, String bestPerformanceSummary, OnRegionPicked listener) {
             this.codes = codes;
             this.selected = selected;
+            this.bestPerformanceSummary = bestPerformanceSummary;
             this.listener = listener;
         }
 
@@ -866,7 +853,7 @@ public class HomeTabFragment extends Fragment {
             holder.name.setTypeface(isSelected ? MEDIUM : Typeface.DEFAULT);
             holder.summary.setVisibility(any ? View.VISIBLE : View.GONE);
             if (any) {
-                holder.summary.setText(R.string.home_best_performance_detail);
+                holder.summary.setText(bestPerformanceSummary);
             }
             holder.check.setVisibility(isSelected ? View.VISIBLE : View.INVISIBLE);
             // TalkBack reads "selected" for the current region.

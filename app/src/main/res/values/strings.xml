@@ -303,7 +303,6 @@
     <string name="home_best_performance">Best performance</string>
     <string name="home_best_performance_pinned">Pinned servers first · %d pinned</string>
     <string name="home_best_performance_detail">Fastest server that answers</string>
-    <string name="home_egress_detail">Exit country you picked</string>
     <string name="home_region_title">Server region</string>
     <string name="home_region_change">Change</string>
     <string name="home_region_change_action">Change server region</string>
