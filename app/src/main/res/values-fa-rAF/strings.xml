@@ -280,4 +280,22 @@
   <string name="stats_empty">در این بازه ترافیکی ثبت نشده است</string>
   <string name="stats_offline">برای مشاهدهٔ ترافیک متصل شوید</string>
   <string name="stats_peaks">بیشترین دریافت %1$s، بیشترین ارسال %2$s</string>
+
+  <string name="update_available">نسخهٔ جدید آماده است</string>
+  <string name="update_message">نسخهٔ %1$s شیر و خورشید در گیت‌هاب منتشر شده است. بعداً هم می‌توانید آن را از بخش «%2$s» دانلود کنید.</string>
+  <string name="update_download">دانلود به‌روزرسانی</string>
+  <string name="update_later">بعداً</string>
+  <string name="update_version">نسخهٔ %1$s · گیت‌هاب</string>
+  <string name="update_downloading">در حال دانلود به‌روزرسانی…</string>
+  <string name="update_ready">به‌روزرسانی آمادهٔ نصب است</string>
+  <string name="update_ready_message">نسخهٔ %1$s شیر و خورشید دانلود شد. می‌توانید همین حالا یا بعداً از بخش «%2$s» آن را نصب کنید.</string>
+  <string name="update_install">نصب به‌روزرسانی</string>
+  <string name="update_install_failed">نصب‌کنندهٔ اندروید باز نشد.</string>
+  <string name="update_missing">فایل پیدا نشد. به‌روزرسانی را دوباره دانلود کنید.</string>
+  <string name="update_failed">دانلود انجام نشد. از تنظیمات برنامه دوباره تلاش کنید.</string>
+  <string name="update_incompatible">این فایل با نسخهٔ نصب‌شدهٔ برنامه سازگار نیست.</string>
+  <string name="update_check">بررسی به‌روزرسانی</string>
+  <string name="update_checking">در حال بررسی به‌روزرسانی…</string>
+  <string name="update_current">نسخهٔ %1$s به‌روز است</string>
+  <string name="update_check_failed">بررسی گیت‌هاب ممکن نشد. برای تلاش دوباره ضربه بزنید.</string>
 </resources>

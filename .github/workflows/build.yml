@@ -223,11 +223,7 @@ jobs:
       - name: Set version info
         id: version
         run: |
-          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
-          CALVER=$(date -u +%Y.%m.%d)
-          echo "short_sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
-          echo "calver=$CALVER" >> "$GITHUB_OUTPUT"
-          echo "tag=v${CALVER}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "calver=$(date -u +%Y.%m.%d)" >> "$GITHUB_OUTPUT"
 
       # Keyed on the build script, so changing the pinned upstream commit or the
       # link flags rebuilds rather than restoring a stale AAR.
@@ -285,7 +281,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: shirokhorshid-apk
-          path: app/build/outputs/apk/release/ShirOKhorshid-release.apk
+          path: |
+            app/build/outputs/apk/release/ShirOKhorshid-release.apk
+            app/build/outputs/apk/release/output-metadata.json
           retention-days: 1
 
   release:
@@ -302,9 +300,13 @@ jobs:
       - name: Set version info
         id: version
         run: |
-          CALVER=$(date -u +%Y.%m.%d)
+          # Use the actual APK version even when the build spans midnight UTC.
+          CALVER=$(jq -er '.elements[0].versionName' output-metadata.json)
+          CODE=$(jq -er '.elements[0].versionCode' output-metadata.json)
+          [[ "$CALVER" =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}$ && "$CODE" =~ ^[0-9]+$ ]]
           SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
           echo "calver=$CALVER" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "tag=v${CALVER}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
 
       - name: Prepare release assets
@@ -322,6 +324,8 @@ jobs:
           echo '```' >> checksums.txt
           echo "" >> checksums.txt
           echo "Built from commit ${{ github.sha }}" >> checksums.txt
+          # AppRelease reads this to distinguish releases published on the same day.
+          echo "<!-- android-version-code=${{ steps.version.outputs.code }} -->" >> checksums.txt
 
       - name: Create release
         run: |

@@ -109,6 +109,8 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
     @Nullable
     private TunnelState lastTunnelState;
     private AlertDialog upstreamProxyErrorAlertDialog;
+    private AlertDialog updateDialog;
+    private boolean startupDialogsComplete;
     private MenuItem psiphonBumpHelpItem;
     private FloatingActionButton helpConnectFab;
     // Keeps track of the Psiphon Bump help state
@@ -213,6 +215,7 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
                 new ViewModelProvider.AndroidViewModelFactory(getApplication()))
                 .get(MainActivityViewModel.class);
         getLifecycle().addObserver(viewModel);
+        viewModel.updates.stage().observe(this, stage -> maybeShowUpdate());
 
         // Schedule db maintenance
         LogsMaintenanceWorker.schedule(getApplicationContext());
@@ -282,6 +285,7 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
 
     @Override
     public void onDestroy() {
+        if (updateDialog != null) updateDialog.dismiss();
         statsShare.close();
         compositeDisposable.dispose();
         super.onDestroy();
@@ -289,6 +293,8 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
 
     @Override
     protected void onPause() {
+        startupDialogsComplete = false;
+        viewModel.updates.close();
         super.onPause();
         cancelInvalidProxySettingsToast();
         compositeDisposable.clear();
@@ -389,7 +395,44 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
         compositeDisposable.add(
                 vpnServiceDataCollectionDisclosureCompletable()
                         .andThen(unsafeTrafficAlertsCompletable())
-                        .subscribe());
+                        // Subscribe afresh after the dialogs. The pre-pause state can be stale.
+                        .andThen(getTunnelServiceInteractor().tunnelStateFlowable())
+                        .observeOn(AndroidSchedulers.mainThread())
+                        .subscribe(tunnel -> {
+                            startupDialogsComplete = true;
+                            viewModel.updates.refresh(tunnel);
+                            maybeShowUpdate();
+                        }));
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) maybeShowUpdate();
+    }
+
+    private void maybeShowUpdate() {
+        if (!startupDialogsComplete || !hasWindowFocus() || isFinishing() || updateDialog != null) return;
+        AppUpdates updates = viewModel.updates;
+        if (!updates.shouldPrompt()) return;
+        AppUpdates.Stage stage = updates.stage().getValue();
+        boolean ready = stage == AppUpdates.Stage.READY;
+        String version = updates.version();
+        String options = getString(R.string.settings_tab_name).trim();
+        updateDialog = new AlertDialog.Builder(this)
+                .setTitle(ready ? R.string.update_ready : R.string.update_available)
+                .setMessage(getString(ready ? R.string.update_ready_message : R.string.update_message,
+                        version, options))
+                .setNegativeButton(R.string.update_later, null)
+                .setPositiveButton(ready ? R.string.update_install : R.string.update_download,
+                        (dialog, which) -> {
+                            if (stage == updates.stage().getValue() && version.equals(updates.version())) {
+                                updates.performAction(this);
+                            }
+                        })
+                .setOnDismissListener(dialog -> updateDialog = null)
+                .show();
+        updates.prompted();
     }
 
     // Check runtime permissions and show rationales if needed.

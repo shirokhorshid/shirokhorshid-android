@@ -53,9 +53,11 @@ public class MainActivityViewModel extends AndroidViewModel implements DefaultLi
     // Keep the exact preview across rotation while the legacy document picker is open.
     Bitmap pendingStatsImage;
     final ExitIpCheck exitIp;
+    final AppUpdates updates;
 
     public MainActivityViewModel(@NonNull Application application) {
         super(application);
+        updates = new AppUpdates(application);
         exitIp = new ExitIpCheck((port, sharing) -> ExitIpLookup.request(application, port, sharing));
         LogsLastEntryHelper logsLastEntryHelper = new LogsLastEntryHelper(application.getContentResolver());
         LogsDataSourceFactory logsDataSourceFactory = new LogsDataSourceFactory(application.getContentResolver());
@@ -97,6 +99,7 @@ public class MainActivityViewModel extends AndroidViewModel implements DefaultLi
     @Override
     protected void onCleared() {
         exitIp.reset();
+        updates.close();
         super.onCleared();
         getApplication().getContentResolver().unregisterContentObserver(loggingObserver);
     }

@@ -22,4 +22,16 @@
         android:icon="@drawable/baseline_settings_white_24"
         android:title="@string/moreOptions"
         />
+    <Preference
+        android:key="checkForUpdates"
+        android:icon="@drawable/ic_check_updates"
+        android:persistent="false"
+        android:title="@string/update_check"
+        app:isPreferenceVisible="false" />
+    <Preference
+        android:key="downloadUpdate"
+        android:layout="@layout/settings_update_row"
+        android:persistent="false"
+        android:title="@string/update_download"
+        app:isPreferenceVisible="false" />
 </PreferenceScreen>

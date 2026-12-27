@@ -384,6 +384,7 @@ dependencies {
     annotationProcessor "com.google.auto.value:auto-value:$rootProject.ext.autoValueVersion"
 
     testImplementation "androidx.test.ext:junit:$rootProject.ext.junitVersion"
+    testImplementation 'org.json:json:20250517'
     androidTestImplementation "androidx.test.ext:junit:$rootProject.ext.junitVersion"
 
     implementation "androidx.room:room-runtime:$rootProject.ext.roomVersion"

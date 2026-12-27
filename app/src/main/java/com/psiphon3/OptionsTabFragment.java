@@ -131,6 +131,8 @@ public class OptionsTabFragment extends PsiphonPreferenceFragmentCompat {
                 new ViewModelProvider.AndroidViewModelFactory(requireActivity().getApplication()))
                 .get(MainActivityViewModel.class);
 
+        bindUpdatePreferences(viewModel.updates);
+
         tunnelServiceInteractor = ((LocalizedActivities.AppCompatActivity) requireActivity())
                 .getTunnelServiceInteractor();
 
@@ -176,6 +178,40 @@ public class OptionsTabFragment extends PsiphonPreferenceFragmentCompat {
                     }
                 })
                 .subscribe());
+    }
+
+    private void bindUpdatePreferences(AppUpdates updates) {
+        Preference check = findPreference("checkForUpdates");
+        Preference update = findPreference("downloadUpdate");
+        check.setOnPreferenceClickListener(ignored -> {
+            updates.checkNow();
+            return true;
+        });
+        update.setOnPreferenceClickListener(ignored -> {
+            updates.performAction(requireContext());
+            return true;
+        });
+        updates.stage().observe(getViewLifecycleOwner(), stage -> {
+            boolean hasUpdate = stage == AppUpdates.Stage.AVAILABLE || stage == AppUpdates.Stage.DOWNLOADING
+                    || stage == AppUpdates.Stage.READY;
+            update.setVisible(hasUpdate);
+            check.setVisible(!hasUpdate);
+            if (hasUpdate) {
+                update.setSummary(getString(R.string.update_version, updates.version()));
+                update.setEnabled(stage != AppUpdates.Stage.DOWNLOADING);
+                update.setTitle(stage == AppUpdates.Stage.READY ? R.string.update_install
+                        : stage == AppUpdates.Stage.DOWNLOADING ? R.string.update_downloading : R.string.update_download);
+            } else {
+                check.setEnabled(stage != AppUpdates.Stage.CHECKING);
+                check.setTitle(stage == AppUpdates.Stage.CHECKING ? R.string.update_checking : R.string.update_check);
+                if (stage == AppUpdates.Stage.CHECK_FAILED) {
+                    check.setSummary(R.string.update_check_failed);
+                } else {
+                    check.setSummary(getString(stage == AppUpdates.Stage.CURRENT
+                            ? R.string.update_current : R.string.update_version, BuildConfig.VERSION_NAME));
+                }
+            }
+        });
     }
 
     private void onRegionSelected(String selectedRegionCode) {

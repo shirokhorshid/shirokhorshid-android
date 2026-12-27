@@ -343,4 +343,22 @@
     <string name="stats_empty">No traffic in this period</string>
     <string name="stats_offline">Connect to see traffic</string>
     <string name="stats_peaks">Peak received %1$s, peak sent %2$s</string>
+
+    <string name="update_available">Update available</string>
+    <string name="update_message">Shir o Khorshid %1$s is available on GitHub. You can also download it later from %2$s.</string>
+    <string name="update_download">Download update</string>
+    <string name="update_later">Later</string>
+    <string name="update_version">Version %1$s · GitHub</string>
+    <string name="update_downloading">Downloading update…</string>
+    <string name="update_ready">Update ready</string>
+    <string name="update_ready_message">Shir o Khorshid %1$s is ready to install. You can also install it later from %2$s.</string>
+    <string name="update_install">Install update</string>
+    <string name="update_install_failed">Couldn’t open the Android installer.</string>
+    <string name="update_missing">Update file missing. Download the update again.</string>
+    <string name="update_failed">Download failed. Try again from the app settings.</string>
+    <string name="update_incompatible">This APK can’t update the installed app.</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_current">You’re up to date · %1$s</string>
+    <string name="update_check_failed">Couldn’t check GitHub. Tap to try again.</string>
 </resources>
