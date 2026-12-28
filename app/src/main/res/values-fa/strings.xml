@@ -77,8 +77,6 @@
   <!--Data collection disclosure list item-->
   <string name="vpn_data_collection_disclosure_bp1">شهر، کشور، ارائه‌دهنده خدمات اینترنتی (ISP) شما و به طور اختیاری، موقعیت تقریبی شما. شهر، کشور و ISP از آدرس IP که از طریق آن به سرورهای ما متصل می‌شوید استخراج می‌شوند و خود آدرس IP هرگز ذخیره نمی‌شود. این داده‌ها برای آماراستفاده و عملکرد و همچنین وضعیت سالم‌بودن سرویس جمع‌آوری می‌شوند.</string>
   <!--Data collection disclosure list item-->
-  <string name="vpn_data_collection_disclosure_bp2">ایمیل شما، زمانی که برای ما بازخورد یا گزارش خرابی ارسال می‌کنید. ارائه ایمیل در بازخورد اختیاری است.</string>
-  <!--Data collection disclosure list item-->
   <string name="vpn_data_collection_disclosure_bp3">نام کاربری، رمز عبور و در صورت تمایل، ایمیل حساب PsiCash شما.</string>
   <!--Notifications permission rationale alert title. The format qualifier %s will be replaced by the app name, either 'Psiphon' or 'Psiphon Pro' and should be placed according to the rules of the translation language.-->
   <string name="notifications_permission_rationale_title">اعلان‌های %s</string>
@@ -88,8 +86,6 @@
   <string name="notifications_permission_rationale_vpn_state_bp">تغییرات در وضعیت اتصال وی‌پی‌ان شما. </string>
   <!--Notifications permission rationale list item-->
   <string name="notifications_permission_rationale_connection_problems_bp">مشکلات اتصال شما</string>
-  <!--Notifications permission rationale list item-->
-  <string name="notifications_permission_rationale_crash_reports_bp">گزارش عدم موفقیت</string>
   <!--Notifications permission rationale list item, do not translate or transliterate "MalAware"-->
   <string name="notifications_permission_rationale_malaware_alerts_bp">هشدارهای MalAware</string>
   <!--Notifications permission rationale list item-->

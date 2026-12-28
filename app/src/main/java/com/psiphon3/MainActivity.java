@@ -551,10 +551,6 @@ public class MainActivity extends LocalizedActivities.AppCompatActivity {
             SpannableString bp = new SpannableString(getString(R.string.vpn_data_collection_disclosure_bp1));
             bp.setSpan(new BulletSpan(15), 0, bp.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             spannableStringBuilder.append(bp);
-            spannableStringBuilder.append("\n\n");
-            bp = new SpannableString(getString(R.string.vpn_data_collection_disclosure_bp2));
-            bp.setSpan(new BulletSpan(15), 0, bp.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            spannableStringBuilder.append(bp);
             ((TextView)dialogView.findViewById(R.id.textView)).setText(spannableStringBuilder);
 
             final AlertDialog alertDialog = new AlertDialog.Builder(this)

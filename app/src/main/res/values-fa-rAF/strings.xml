@@ -70,8 +70,6 @@
   <!--Data collection disclosure list item-->
   <string name="vpn_data_collection_disclosure_bp1">شهر، کشور، ISP شما و به صورت اختیاری، موقعیت تقریبی. شهر، کشور و ISP از آدرس IP که از آن به سرورهای ما متصل می‌شوید استخراج می‌شود و خود آدرس IP هرگز ثبت نمی‌شود. این داده‌ها برای آمار استفاده و عملکرد و اهداف سلامت سرویس جمع‌آوری می‌شوند.</string>
   <!--Data collection disclosure list item-->
-  <string name="vpn_data_collection_disclosure_bp2">ایمیل شما، وقتی گزارش تشخیص یا کرش برای ما ارسال می‌کنید. ارائه ایمیل در بازخورد اختیاری است.</string>
-  <!--Data collection disclosure list item-->
   <string name="vpn_data_collection_disclosure_bp3">تجربه استفاده شما، از جمله تعداد ارسال و دریافت داده‌هاو مدت زمان اتصال.</string>
   <!--Notifications permission rationale alert title. The format qualifier %s will be replaced by the app name, either 'Psiphon' or 'Psiphon Pro' and should be placed according to the rules of the translation language.-->
   <string name="notifications_permission_rationale_title">اعلان‌های %s</string>
@@ -81,8 +79,6 @@
   <string name="notifications_permission_rationale_vpn_state_bp">تغییرات در وضعیت اتصال VPN شما.</string>
   <!--Notifications permission rationale list item-->
   <string name="notifications_permission_rationale_connection_problems_bp">مشکلات در اتصال شما.</string>
-  <!--Notifications permission rationale list item-->
-  <string name="notifications_permission_rationale_crash_reports_bp">گزارش‌های کرش.</string>
   <!--Notifications permission rationale list item, do not translate or transliterate "MalAware"-->
   <string name="notifications_permission_rationale_malaware_alerts_bp">هشدارهای MalAware.</string>
   <!--Notifications permission rationale list item-->

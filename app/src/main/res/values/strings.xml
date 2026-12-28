@@ -80,9 +80,6 @@
     <string name="vpn_data_collection_disclosure_bp1">Your city, country, ISP, and optionally, approximate location. The city, country, and ISP are derived from the IP address that you connect to our servers from, and the IP address itself is never logged. This data is collected for usage and performance statistics and service health purposes.</string>>
 
     <!-- Data collection disclosure list item -->
-    <string name="vpn_data_collection_disclosure_bp2">Your email, when you send us a diagnostics or crash log feedback. Providing email in the feedback is optional.</string>
-
-    <!-- Data collection disclosure list item -->
     <string name="vpn_data_collection_disclosure_bp3">Your PsiCash account username, password, and optionally, email.</string>
 
     <!--Generic 'close' button label -->
@@ -99,9 +96,6 @@
 
     <!-- Notifications permission rationale list item -->
     <string name="notifications_permission_rationale_connection_problems_bp">Problems with your connection.</string>
-
-    <!-- Notifications permission rationale list item -->
-    <string name="notifications_permission_rationale_crash_reports_bp">Crash reports.</string>
 
     <!-- Notifications permission rationale list item, do not translate or transliterate "MalAware" -->
     <string name="notifications_permission_rationale_malaware_alerts_bp">MalAware alerts.</string>

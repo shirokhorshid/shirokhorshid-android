@@ -61,11 +61,6 @@ public class NotificationPermissionRationaleActivity extends LocalizedActivities
         message.append(bp);
         message.append("\n\n");
 
-        bp = new SpannableString(getString(R.string.notifications_permission_rationale_crash_reports_bp));
-        bp.setSpan(new BulletSpan(15), 0, bp.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        message.append(bp);
-        message.append("\n\n");
-
         bp = new SpannableString(getString(R.string.notifications_permission_rationale_malaware_alerts_bp));
         bp.setSpan(new BulletSpan(15), 0, bp.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         message.append(bp);
